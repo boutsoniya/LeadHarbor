@@ -17,7 +17,7 @@ router.post('/login', async (req, res) => {
   }
 
   try {
-    const user = await User.findOne({ username });
+    const user = await User.findOne({ username }).select('+password');
     const valid = user && await bcrypt.compare(password, user.password);
 
     if (!valid) {
