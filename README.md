@@ -165,6 +165,8 @@ npm run build
 
 ## Security notes
 
+- **Not production-ready yet:** the current npm audit scan reports 6 API advisories (3 critical) and 18 frontend advisories (2 critical). Remediation is tracked in [issue #2](https://github.com/boutsoniya/FUTURE_FS_02/issues/2).
+- The previously committed environment files were removed from the current tree, but credentials must still be rotated because Git history retains earlier versions. Track this in [issue #1](https://github.com/boutsoniya/FUTURE_FS_02/issues/1).
 - Never commit `.env` files or production credentials.
 - Use a unique, high-entropy JWT secret in every environment.
 - The initial admin is provisioned explicitly; there is no default `admin/admin123` account.
