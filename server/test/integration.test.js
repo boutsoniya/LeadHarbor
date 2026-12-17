@@ -91,6 +91,9 @@ test('integration: public inquiry is persisted and appears in authenticated lead
   assert.equal(leads.length, 1);
   assert.equal(leads[0]._id, lead._id);
   assert.equal(leads[0].name, 'Jordan Lee');
+  assert.equal(leads[0].scoring.score, 85);
+  assert.equal(leads[0].scoring.tier, 'high');
+  assert.ok(leads[0].scoring.reasons.length > 0);
 });
 
 test('integration: authenticated user can update lead status and notes', async () => {
