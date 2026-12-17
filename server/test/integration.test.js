@@ -114,6 +114,8 @@ test('integration: authenticated user can update lead status and notes', async (
   const updated = await response.json();
   assert.equal(updated.status, 'contacted');
   assert.equal(updated.notes, 'Follow up next Tuesday.');
+  assert.equal(updated.scoring.score, 65);
+  assert.equal(updated.scoring.tier, 'medium');
 
   const persisted = await Lead.findById(lead.id);
   assert.equal(persisted.status, 'contacted');
