@@ -4,6 +4,7 @@ const auth = require('../middleware/auth');
 const rateLimit = require('../middleware/rateLimit');
 const Lead = require('../models/Lead');
 const LeadActivity = require('../models/LeadActivity');
+const FollowUp = require('../models/FollowUp');
 const scoreLead = require('../services/leadScoring');
 
 async function recordActivity(activity) {
@@ -75,6 +76,108 @@ router.get('/analytics/overview', auth, async (req, res) => {
   } catch (error) {
     console.error('Lead analytics retrieval failed:', error.message);
     return res.status(500).json({ message: 'Unable to retrieve lead analytics.' });
+  }
+});
+
+router.get('/follow-ups/overview', auth, async (req, res) => {
+  try {
+    const now = new Date();
+    const horizon = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const [overdue, upcoming] = await Promise.all([
+      FollowUp.find({ status: 'pending', dueAt: { $lt: now } })
+        .sort({ dueAt: 1 }).limit(50).populate('leadId', 'name email status').lean(),
+      FollowUp.find({ status: 'pending', dueAt: { $gte: now, $lte: horizon } })
+        .sort({ dueAt: 1 }).limit(50).populate('leadId', 'name email status').lean(),
+    ]);
+    return res.json({ overdue, upcoming, overdueCount: overdue.length, upcomingCount: upcoming.length });
+  } catch (error) {
+    console.error('Follow-up overview failed:', error.message);
+    return res.status(500).json({ message: 'Unable to retrieve follow-ups.' });
+  }
+});
+
+router.post('/:id/follow-ups', auth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid lead identifier.' });
+  }
+  const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+  const notes = typeof req.body.notes === 'string' ? req.body.notes.trim() : '';
+  const dueAt = new Date(req.body.dueAt);
+  if (title.length < 2 || title.length > 120) {
+    return res.status(400).json({ message: 'Reminder title must be between 2 and 120 characters.' });
+  }
+  if (Number.isNaN(dueAt.getTime())) {
+    return res.status(400).json({ message: 'A valid due date is required.' });
+  }
+  if (notes.length > 1000) {
+    return res.status(400).json({ message: 'Reminder notes must be at most 1,000 characters.' });
+  }
+
+  try {
+    const lead = await Lead.findById(req.params.id).select('_id');
+    if (!lead) return res.status(404).json({ message: 'Lead not found.' });
+    const reminder = await FollowUp.create({
+      leadId: lead._id,
+      createdBy: req.user.id,
+      title,
+      notes,
+      dueAt,
+    });
+    await recordActivity({
+      leadId: lead._id,
+      actorId: req.user.id,
+      action: 'reminder_created',
+      changes: [`Reminder created: ${title}`],
+    });
+    return res.status(201).json(reminder);
+  } catch (error) {
+    console.error('Follow-up creation failed:', error.message);
+    return res.status(500).json({ message: 'Unable to create follow-up reminder.' });
+  }
+});
+
+router.get('/:id/follow-ups', auth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid lead identifier.' });
+  }
+  try {
+    const reminders = await FollowUp.find({ leadId: req.params.id })
+      .sort({ dueAt: 1, createdAt: -1 }).lean();
+    return res.json(reminders);
+  } catch (error) {
+    console.error('Follow-up retrieval failed:', error.message);
+    return res.status(500).json({ message: 'Unable to retrieve follow-ups.' });
+  }
+});
+
+router.patch('/:id/follow-ups/:followUpId', auth, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.followUpId)) {
+    return res.status(400).json({ message: 'Invalid lead or follow-up identifier.' });
+  }
+  const { status } = req.body;
+  if (!['completed', 'cancelled'].includes(status)) {
+    return res.status(400).json({ message: 'Follow-up status must be completed or cancelled.' });
+  }
+  try {
+    const reminder = await FollowUp.findOne({
+      _id: req.params.followUpId,
+      leadId: req.params.id,
+      status: 'pending',
+    });
+    if (!reminder) return res.status(404).json({ message: 'Pending follow-up not found.' });
+    reminder.status = status;
+    reminder.completedAt = status === 'completed' ? new Date() : null;
+    await reminder.save();
+    await recordActivity({
+      leadId: reminder.leadId,
+      actorId: req.user.id,
+      action: status === 'completed' ? 'reminder_completed' : 'reminder_cancelled',
+      changes: [`Reminder ${status}: ${reminder.title}`],
+    });
+    return res.json(reminder);
+  } catch (error) {
+    console.error('Follow-up update failed:', error.message);
+    return res.status(500).json({ message: 'Unable to update follow-up reminder.' });
   }
 });
 
