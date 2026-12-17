@@ -28,7 +28,7 @@ LeadHarbor has two primary experiences:
 ### Planned capabilities
 
 - Search, sorting and pagination.
-- Lead activity history and follow-up reminders.
+- Follow-up reminders.
 - CSV import/export.
 - Conversion and acquisition-source analytics.
 - Role-based access and team ownership.
