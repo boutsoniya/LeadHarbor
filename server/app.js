@@ -15,6 +15,7 @@ const allowedOrigins = configuredOrigins.length
   : (process.env.NODE_ENV === 'production' ? [] : ['http://localhost:5173', 'http://127.0.0.1:5173']);
 
 app.disable('x-powered-by');
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 app.use(cors({
   origin(origin, callback) {
     // Allow server-to-server and local health checks without an Origin header.
