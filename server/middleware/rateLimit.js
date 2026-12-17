@@ -1,8 +1,8 @@
 // In-process rate limiting is suitable for a single-instance deployment.
 // Use a shared store (for example Redis) before scaling to multiple instances.
-const buckets = new Map();
-
-module.exports = ({ windowMs, max }) => (req, res, next) => {
+module.exports = ({ windowMs, max }) => {
+  const buckets = new Map();
+  return (req, res, next) => {
   const now = Date.now();
   const key = req.ip || req.socket.remoteAddress || 'unknown';
   const current = buckets.get(key);
@@ -19,4 +19,5 @@ module.exports = ({ windowMs, max }) => (req, res, next) => {
   }
 
   return next();
+  };
 };
