@@ -163,4 +163,11 @@ test('integration: authenticated user can delete a lead permanently', async () =
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { message: 'Lead removed.' });
   assert.equal(await Lead.findById(lead.id), null);
+
+  const history = await fetch(`${baseUrl}/api/leads/${lead.id}/activities`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(history.status, 200);
+  const activities = await history.json();
+  assert.equal(activities[0].action, 'deleted');
 });
