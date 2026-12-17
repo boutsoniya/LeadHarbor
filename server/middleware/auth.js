@@ -1,18 +1,27 @@
 const jwt = require('jsonwebtoken');
 
 module.exports = (req, res, next) => {
-  const token = req.header('Authorization');
+  const authorization = req.get('Authorization') || '';
+  const [scheme, token, extra] = authorization.split(' ');
 
-  if (!token) {
-    return res.status(401).json({ msg: 'No token, authorization denied' });
+  if (scheme !== 'Bearer' || !token || extra) {
+    return res.status(401).json({ message: 'A valid bearer token is required.' });
+  }
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    return res.status(503).json({ message: 'Authentication is not configured.' });
   }
 
   try {
-    const bearer = token.split(' ')[1];
-    const decoded = jwt.verify(bearer || token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      issuer: 'leadharbor-api',
+      audience: 'leadharbor-client',
+    });
+    if (!decoded.user?.id) {
+      return res.status(401).json({ message: 'Token is not valid.' });
+    }
     req.user = decoded.user;
-    next();
-  } catch (err) {
-    res.status(401).json({ msg: 'Token is not valid' });
+    return next();
+  } catch (error) {
+    return res.status(401).json({ message: 'Session is invalid or expired.' });
   }
 };
