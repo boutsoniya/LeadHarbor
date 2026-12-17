@@ -54,4 +54,3 @@ jobs:
             ## Review notes
             - This workflow does not use `--force` and does not intentionally apply breaking major upgrades.
             - Review the generated lockfile diff and audit results before merging.
-          labels: dependencies,security
