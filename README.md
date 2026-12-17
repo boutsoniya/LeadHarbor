@@ -42,7 +42,7 @@ LeadHarbor has two primary experiences:
 | Database | MongoDB, Mongoose |
 | Authentication | bcryptjs, JSON Web Tokens |
 | HTTP | Axios, REST |
-| Quality | Node.js test runner, ESLint, GitHub Actions (API tests, frontend lint and production build) |
+| Quality | Node.js test runner, MongoDB-backed integration tests, ESLint, GitHub Actions |
 
 ## Architecture
 
@@ -152,12 +152,20 @@ Authenticated requests use `Authorization: Bearer <token>`.
 
 ## Quality checks
 
-```bash
-# API
-cd server
-npm test
+The API test suite includes fast HTTP validation tests and MongoDB-backed integration tests for login and lead CRUD. CI provisions an isolated MongoDB 7 service for each run; the integration suite drops its dedicated test database during teardown.
 
-# Frontend
+For local API tests, start a disposable MongoDB instance and set `MONGODB_URI` to a dedicated test database before running:
+
+```bash
+cd server
+MONGODB_URI=mongodb://127.0.0.1:27017/leadharbor_test npm test
+```
+
+On Windows PowerShell, set the variable with `$env:MONGODB_URI="mongodb://127.0.0.1:27017/leadharbor_test"` before `npm test`.
+
+Frontend checks:
+
+```bash
 cd client
 npm run lint
 npm run build
@@ -165,7 +173,7 @@ npm run build
 
 ## Security notes
 
-- **Not production-ready yet:** the current npm audit scan reports 6 API advisories (3 critical) and 18 frontend advisories (2 critical). Remediation is tracked in [issue #2](https://github.com/boutsoniya/LeadHarbor/issues/2).
+- Dependency lockfiles were refreshed through [PR #3](https://github.com/boutsoniya/LeadHarbor/pull/3). The post-update CI audit reported zero vulnerabilities for both API and frontend workspaces; rerun audits regularly because advisories change over time. Track any newly discovered issues in [issue #2](https://github.com/boutsoniya/LeadHarbor/issues/2).
 - The previously committed environment files were removed from the current tree, but credentials must still be rotated because Git history retains earlier versions. Track this in [issue #1](https://github.com/boutsoniya/LeadHarbor/issues/1).
 - Never commit `.env` files or production credentials.
 - Use a unique, high-entropy JWT secret in every environment.
@@ -179,8 +187,8 @@ npm run build
 1. [x] Replace ephemeral MongoDB with configured persistent MongoDB connection.
 2. [x] Remove automatic default-admin creation and add explicit admin provisioning.
 3. [x] Centralize API configuration and improve request validation.
-4. [ ] Reconcile and remove legacy duplicate application directories.
-5. [ ] Add integration tests for authentication and lead CRUD.
+4. [x] Reconcile and remove legacy duplicate application directories.
+5. [x] Add MongoDB-backed integration tests for authentication and lead CRUD.
 6. [ ] Complete responsive dashboard UX, search and pagination.
 7. [ ] Add analytics and activity history.
 8. [ ] Deploy frontend and API with production environment configuration.
