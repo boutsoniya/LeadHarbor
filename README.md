@@ -21,7 +21,7 @@ LeadHarbor has two primary experiences:
 - Protected lead listing, update and delete endpoints.
 - Lead status lifecycle: `new`, `contacted`, `converted`.
 - Append-only lead activity records for creation, updates and deletion events, with an authenticated activity-history endpoint.
-- Dashboard summary counts and status filters.
+- Dashboard summary counts, status filters and conversion/acquisition analytics.\n- Explainable rule-based lead priority scores with visible scoring reasons.
 - Configurable frontend API URL and backend CORS allowlist.
 - Health endpoint at `/api/health`.
 
@@ -32,7 +32,7 @@ LeadHarbor has two primary experiences:
 - CSV import/export.
 - Conversion and acquisition-source analytics.
 - Role-based access and team ownership.
-- Explainable AI assistance for lead categorization and follow-up drafting, with human review.
+- Optional AI assistance for lead categorization and follow-up drafting, with human review.
 
 ## Technology
 
@@ -145,7 +145,7 @@ Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
 | GET | `/api/health` | Public | Health check |
 | POST | `/api/auth/login` | Public, rate limited | Obtain a JWT |
 | POST | `/api/leads` | Public, rate limited | Submit an inquiry |
-| GET | `/api/leads` | Authenticated | List leads |
+| GET | `/api/leads` | Authenticated | List leads with explainable priority scores |
 | PUT | `/api/leads/:id` | Authenticated | Update status/notes |
 | GET | `/api/leads/:id/activities` | Authenticated | Read the latest 100 activity events for a lead |\n| DELETE | `/api/leads/:id` | Authenticated | Delete a lead |
 
@@ -153,7 +153,7 @@ Authenticated requests use `Authorization: Bearer <token>`.
 
 ## Quality checks
 
-The API test suite includes fast HTTP validation tests and MongoDB-backed integration tests for login and lead CRUD. CI provisions an isolated MongoDB 7 service for each run; the integration suite drops its dedicated test database during teardown.
+The API test suite includes unit tests for explainable lead-scoring rules, fast HTTP validation tests and MongoDB-backed integration tests for login, lead CRUD, analytics and scoring output. CI provisions an isolated MongoDB 7 service for each run; the integration suite drops its dedicated test database during teardown.
 
 For local API tests, start a disposable MongoDB instance and set `MONGODB_URI` to a dedicated test database before running:
 
@@ -190,7 +190,7 @@ npm run build
 3. [x] Centralize API configuration and improve request validation.
 4. [x] Reconcile and remove legacy duplicate application directories.
 5. [x] Add MongoDB-backed integration tests for authentication and lead CRUD.
-6. [ ] Complete responsive dashboard UX, search and pagination.\n7. [ ] Add conversion and acquisition-source analytics.\n8. [ ] Deploy frontend and API with production environment configuration.\n9. [ ] Evaluate optional AI-assisted workflows.
+6. [ ] Complete responsive dashboard UX, search and pagination.\n7. [ ] Add conversion and acquisition-source analytics.\n9. [ ] Deploy frontend and API with production environment configuration.\n10. [ ] Evaluate optional AI-assisted workflows.
 
 ## License
 
