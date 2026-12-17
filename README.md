@@ -80,7 +80,7 @@ The supported application paths are:
 └── DEPLOYMENT.md
 ```
 
-The original repository also contains older `frontend/` and `backend/` directories. The README-defined `client/` and `server/` paths are the active application. The legacy copies are retained temporarily until their contents and history are fully reconciled; do not use them for new work.
+The duplicate `frontend/` and `backend/` application trees have been removed after the active `client/` and `server/` implementations were established. Their previous contents remain available in Git history.
 
 ## Run locally
 
