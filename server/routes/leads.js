@@ -134,7 +134,7 @@ router.put('/:id', auth, async (req, res) => {
     const lead = await Lead.findByIdAndUpdate(
       req.params.id,
       { $set: updates },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!lead) return res.status(404).json({ message: 'Lead not found.' });
     await recordActivity({ leadId: lead._id, actorId: req.user.id, action: 'updated', changes });
