@@ -1,0 +1,57 @@
+name: Dependency maintenance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-dependencies:
+    name: Apply compatible security fixes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Update API dependencies
+        working-directory: server
+        run: |
+          npm install
+          npm audit fix
+          npm test
+
+      - name: Update frontend dependencies
+        working-directory: client
+        run: |
+          npm install
+          npm audit fix
+          npm run lint
+          npm run build
+
+      - name: Open dependency update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: chore/dependency-security-updates
+          delete-branch: true
+          commit-message: "chore(deps): apply compatible security updates"
+          title: "chore(deps): apply compatible security updates"
+          body: |
+            ## Summary
+            - Apply npm audit fixes that are compatible with the existing dependency ranges.
+            - Refresh both npm lockfiles from their package manifests.
+            - Run API tests, frontend lint, and production build before opening this PR.
+
+            ## Review notes
+            - This workflow does not use `--force` and does not intentionally apply breaking major upgrades.
+            - Review the generated lockfile diff and audit results before merging.
+          labels: dependencies,security
