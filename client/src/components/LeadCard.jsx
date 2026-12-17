@@ -1,4 +1,4 @@
-import { Mail, Clock, FileText, ChevronRight } from 'lucide-react';
+import { Mail, Clock, FileText } from 'lucide-react';
 
 const LeadCard = ({ lead, onClick }) => {
   const formatDate = (dateString) => new Date(dateString).toLocaleDateString();
@@ -20,6 +20,18 @@ const LeadCard = ({ lead, onClick }) => {
         </div>
         <span className={`badge ${getBadgeClass(lead.status)}`}>{lead.status}</span>
       </div>
+      {lead.scoring && (
+        <div aria-label={`Lead priority score ${lead.scoring.score} out of 100`} style={{ background: 'var(--surface)', borderRadius: '8px', padding: '0.75rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Rule-based priority</span>
+            <strong style={{ fontSize: '0.9rem', textTransform: 'capitalize' }}>{lead.scoring.tier === 'closed' ? 'Closed' : `${lead.scoring.score}/100 · ${lead.scoring.tier}`}</strong>
+          </div>
+          {lead.scoring.tier !== 'closed' && <div style={{ height: '6px', borderRadius: '6px', background: 'var(--border)', overflow: 'hidden' }}><div style={{ height: '100%', width: `${lead.scoring.score}%`, background: 'var(--primary)' }} /></div>}
+          <ul style={{ margin: '0.5rem 0 0', paddingLeft: '1rem', color: 'var(--text-muted)', fontSize: '0.72rem' }}>
+            {lead.scoring.reasons.slice(0, 2).map((reason) => <li key={reason}>{reason}</li>)}
+          </ul>
+        </div>
+      )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: 'auto' }}>
         {lead.notes && (
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.875rem', backgroundColor: 'var(--surface)', padding: '0.75rem', borderRadius: '8px' }}>
