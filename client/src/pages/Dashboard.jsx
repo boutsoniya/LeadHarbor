@@ -12,17 +12,20 @@ const Dashboard = ({ logout }) => {
   const [selectedLead, setSelectedLead] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [sortBy, setSortBy] = useState('newest');
+  const [followUpQueue, setFollowUpQueue] = useState({ overdue: [], upcoming: [], overdueCount: 0, upcomingCount: 0 });
 
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [response, analyticsResponse] = await Promise.all([
+      const [response, analyticsResponse, followUpResponse] = await Promise.all([
         api.get('/leads'),
         api.get('/leads/analytics/overview'),
+        api.get('/leads/follow-ups/overview'),
       ]);
       setLeads(response.data);
       setAnalytics(analyticsResponse.data);
+      setFollowUpQueue(followUpResponse.data);
     } catch (requestError) {
       if (requestError.response?.status === 401) {
         logout();
@@ -94,6 +97,35 @@ const Dashboard = ({ logout }) => {
             </div>
           ))}
         </div>
+
+        <section className="glass-panel" aria-labelledby="follow-up-queue-title" style={{ padding: '1.5rem', marginBottom: '2rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+            <div>
+              <h3 id="follow-up-queue-title" style={{ fontSize: '1.2rem', fontWeight: '650' }}>Follow-up intelligence</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Reminders due now and over the next seven days</p>
+            </div>
+            <div style={{ display: 'flex', gap: '1.25rem' }}>
+              <div><div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Overdue</div><strong style={{ color: followUpQueue.overdueCount ? 'var(--danger)' : 'var(--text-main)', fontSize: '1.4rem' }}>{followUpQueue.overdueCount}</strong></div>
+              <div><div style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Upcoming</div><strong style={{ fontSize: '1.4rem' }}>{followUpQueue.upcomingCount}</strong></div>
+            </div>
+          </div>
+          {[...followUpQueue.overdue, ...followUpQueue.upcoming].length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>You're clear. No pending follow-ups are overdue or due in the next seven days.</p>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+              {[...followUpQueue.overdue, ...followUpQueue.upcoming].slice(0, 6).map((item) => (
+                <button key={item._id} type="button" className="btn btn-secondary" onClick={() => {
+                  const linkedLead = leads.find((lead) => lead._id === item.leadId?._id);
+                  if (linkedLead) setSelectedLead(linkedLead);
+                }} style={{ display: 'block', textAlign: 'left', padding: '0.9rem', borderColor: item.dueAt < new Date().toISOString() ? 'rgba(239,68,68,0.45)' : 'var(--border)' }}>
+                  <strong style={{ display: 'block', fontSize: '0.85rem' }}>{item.title}</strong>
+                  <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.78rem' }}>{item.leadId?.name || 'Lead'} · {new Date(item.dueAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                  {item.dueAt < new Date().toISOString() && <span style={{ color: 'var(--danger)', fontSize: '0.72rem' }}>Overdue</span>}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
 
         {analytics && (
           <section aria-labelledby="analytics-title" className="glass-panel" style={{ padding: '1.5rem', marginBottom: '2.5rem' }}>
