@@ -29,7 +29,7 @@ LeadHarbor has two primary experiences:
 
 ### Planned capabilities
 
-- Search, sorting and pagination.
+- Search and pagination.
 - CSV import/export.
 - Role-based access and team ownership.
 - Optional AI assistance for lead categorization and follow-up drafting, with human review.
