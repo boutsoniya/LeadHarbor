@@ -43,6 +43,40 @@ router.post('/', rateLimit({ windowMs: 15 * 60 * 1000, max: 8 }), async (req, re
   }
 });
 
+router.get('/analytics/overview', auth, async (req, res) => {
+  try {
+    const [total, statusBreakdown, sourceBreakdown, recentLeads] = await Promise.all([
+      Lead.countDocuments(),
+      Lead.aggregate([
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+        { $sort: { _id: 1 } },
+      ]),
+      Lead.aggregate([
+        { $group: { _id: { $ifNull: ['$source', 'Unknown'] }, count: { $sum: 1 } } },
+        { $sort: { count: -1, _id: 1 } },
+        { $limit: 10 },
+      ]),
+      Lead.countDocuments({ createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } }),
+    ]);
+
+    const statuses = { new: 0, contacted: 0, converted: 0 };
+    statusBreakdown.forEach(({ _id, count }) => {
+      if (Object.hasOwn(statuses, _id)) statuses[_id] = count;
+    });
+
+    return res.json({
+      total,
+      statuses,
+      conversionRate: total ? Number(((statuses.converted / total) * 100).toFixed(1)) : 0,
+      recentLeads,
+      sources: sourceBreakdown.map(({ _id, count }) => ({ source: _id || 'Unknown', count })),
+    });
+  } catch (error) {
+    console.error('Lead analytics retrieval failed:', error.message);
+    return res.status(500).json({ message: 'Unable to retrieve lead analytics.' });
+  }
+});
+
 router.get('/', auth, async (req, res) => {
   try {
     const leads = await Lead.find().sort({ createdAt: -1 }).lean();
