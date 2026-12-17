@@ -46,3 +46,19 @@ test('public lead endpoint rejects invalid input before database access', async 
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { message: 'Name must be between 2 and 100 characters.' });
 });
+
+test('protected lead listing rejects requests without a bearer token', async () => {
+  const response = await fetch(`${baseUrl}/api/leads`);
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { message: 'A valid bearer token is required.' });
+});
+
+test('public lead endpoint validates email format', async () => {
+  const response = await fetch(`${baseUrl}/api/leads`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Taylor Morgan', email: 'not-an-email', notes: 'Please contact me.' }),
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { message: 'A valid email address is required.' });
+});
