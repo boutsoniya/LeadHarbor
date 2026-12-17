@@ -21,7 +21,7 @@ LeadHarbor has two primary experiences:
 - Protected lead listing, update and delete endpoints.
 - Lead status lifecycle: `new`, `contacted`, `converted`.
 - Append-only lead activity records for creation, updates and deletion events, with an authenticated activity-history endpoint.
-- Dashboard summary counts, status filters and conversion/acquisition analytics.
+- Dashboard summary counts, status filters, conversion/acquisition analytics and sorting by priority or recency.
 - Explainable rule-based lead priority scores with visible scoring reasons.
 - Configurable frontend API URL and backend CORS allowlist.
 - Health endpoint at `/api/health`.
