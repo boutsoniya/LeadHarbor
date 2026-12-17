@@ -1,9 +1,19 @@
 const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
+const jwt = require('jsonwebtoken');
 const app = require('../app');
+
+const testSecret = 'leadharbor-test-secret-at-least-32-characters';
+process.env.JWT_SECRET = testSecret;
 
 let server;
 let baseUrl;
+const validToken = () => jwt.sign(
+  { user: { id: '507f1f77bcf86cd799439011' } },
+  testSecret,
+  { expiresIn: '1h', issuer: 'leadharbor-api', audience: 'leadharbor-client' }
+);
+const authHeaders = () => ({ authorization: `Bearer ${validToken()}` });
 
 before(async () => {
   server = app.listen(0);
@@ -51,6 +61,61 @@ test('protected lead listing rejects requests without a bearer token', async () 
   const response = await fetch(`${baseUrl}/api/leads`);
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { message: 'A valid bearer token is required.' });
+});
+
+test('protected routes reject malformed bearer authorization headers', async () => {
+  for (const authorization of ['Basic abc', 'Bearer', 'Bearer token extra']) {
+    const response = await fetch(`${baseUrl}/api/leads`, { headers: { authorization } });
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { message: 'A valid bearer token is required.' });
+  }
+});
+
+test('protected routes reject invalid JWTs before database access', async () => {
+  const response = await fetch(`${baseUrl}/api/leads`, {
+    headers: { authorization: 'Bearer definitely-not-a-jwt' },
+  });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { message: 'Session is invalid or expired.' });
+});
+
+test('lead update rejects malformed identifiers before database access', async () => {
+  const response = await fetch(`${baseUrl}/api/leads/not-an-object-id`, {
+    method: 'PUT',
+    headers: { ...authHeaders(), 'content-type': 'application/json' },
+    body: JSON.stringify({ status: 'contacted' }),
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { message: 'Invalid lead identifier.' });
+});
+
+test('lead deletion rejects malformed identifiers before database access', async () => {
+  const response = await fetch(`${baseUrl}/api/leads/not-an-object-id`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { message: 'Invalid lead identifier.' });
+});
+
+test('lead update rejects unsupported statuses before database access', async () => {
+  const response = await fetch(`${baseUrl}/api/leads/507f1f77bcf86cd799439011`, {
+    method: 'PUT',
+    headers: { ...authHeaders(), 'content-type': 'application/json' },
+    body: JSON.stringify({ status: 'archived' }),
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { message: 'Invalid lead status.' });
+});
+
+test('lead update rejects empty or unsupported update payloads', async () => {
+  const response = await fetch(`${baseUrl}/api/leads/507f1f77bcf86cd799439011`, {
+    method: 'PUT',
+    headers: { ...authHeaders(), 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Attempted privilege escalation' }),
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { message: 'At least one valid field is required.' });
 });
 
 test('public lead endpoint validates email format', async () => {
