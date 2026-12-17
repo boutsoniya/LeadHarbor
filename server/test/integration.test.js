@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const app = require('../app');
 const Lead = require('../models/Lead');
 const User = require('../models/User');
+const LeadActivity = require('../models/LeadActivity');
 
 const databaseUri = process.env.MONGODB_URI;
 const testSecret = 'leadharbor-integration-test-secret-at-least-32-characters';
@@ -23,7 +24,7 @@ before(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([Lead.deleteMany({}), User.deleteMany({})]);
+  await Promise.all([Lead.deleteMany({}), User.deleteMany({}), LeadActivity.deleteMany({})]);
   admin = await User.create({
     username: 'integration-admin',
     password: await bcrypt.hash('IntegrationPassword!123', 10),
@@ -114,6 +115,39 @@ test('integration: authenticated user can update lead status and notes', async (
   const persisted = await Lead.findById(lead.id);
   assert.equal(persisted.status, 'contacted');
   assert.equal(persisted.notes, 'Follow up next Tuesday.');
+});
+
+
+test('integration: lead activity records creation and authenticated updates', async () => {
+  const created = await fetch(`${baseUrl}/api/leads`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Activity Test',
+      email: 'activity@example.com',
+    }),
+  });
+  assert.equal(created.status, 201);
+  const lead = await created.json();
+  const token = await login();
+
+  const updated = await fetch(`${baseUrl}/api/leads/${lead._id}`, {
+    method: 'PUT',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ status: 'contacted' }),
+  });
+  assert.equal(updated.status, 200);
+
+  const history = await fetch(`${baseUrl}/api/leads/${lead._id}/activities`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(history.status, 200);
+  const activities = await history.json();
+  assert.deepEqual(activities.map((activity) => activity.action).sort(), ['created', 'updated']);
+  assert.ok(activities.every((activity) => activity.leadId === lead._id));
 });
 
 test('integration: authenticated user can delete a lead permanently', async () => {
