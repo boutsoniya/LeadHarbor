@@ -20,6 +20,7 @@ LeadHarbor has two primary experiences:
 - Admin login using bcrypt-hashed credentials and short-lived JWTs.
 - Protected lead listing, update and delete endpoints.
 - Lead status lifecycle: `new`, `contacted`, `converted`.
+- Append-only lead activity records for creation, updates and deletion events, with an authenticated activity-history endpoint.
 - Dashboard summary counts and status filters.
 - Configurable frontend API URL and backend CORS allowlist.
 - Health endpoint at `/api/health`.
@@ -146,7 +147,7 @@ Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
 | POST | `/api/leads` | Public, rate limited | Submit an inquiry |
 | GET | `/api/leads` | Authenticated | List leads |
 | PUT | `/api/leads/:id` | Authenticated | Update status/notes |
-| DELETE | `/api/leads/:id` | Authenticated | Delete a lead |
+| GET | `/api/leads/:id/activities` | Authenticated | Read the latest 100 activity events for a lead |\n| DELETE | `/api/leads/:id` | Authenticated | Delete a lead |
 
 Authenticated requests use `Authorization: Bearer <token>`.
 
@@ -189,10 +190,7 @@ npm run build
 3. [x] Centralize API configuration and improve request validation.
 4. [x] Reconcile and remove legacy duplicate application directories.
 5. [x] Add MongoDB-backed integration tests for authentication and lead CRUD.
-6. [ ] Complete responsive dashboard UX, search and pagination.
-7. [ ] Add analytics and activity history.
-8. [ ] Deploy frontend and API with production environment configuration.
-9. [ ] Evaluate optional AI-assisted workflows.
+6. [ ] Complete responsive dashboard UX, search and pagination.\n7. [ ] Add conversion and acquisition-source analytics.\n8. [ ] Deploy frontend and API with production environment configuration.\n9. [ ] Evaluate optional AI-assisted workflows.
 
 ## License
 
