@@ -83,13 +83,17 @@ router.get('/follow-ups/overview', auth, async (req, res) => {
   try {
     const now = new Date();
     const horizon = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const [overdue, upcoming] = await Promise.all([
-      FollowUp.find({ status: 'pending', dueAt: { $lt: now } })
-        .sort({ dueAt: 1 }).limit(50).populate('leadId', 'name email status').lean(),
-      FollowUp.find({ status: 'pending', dueAt: { $gte: now, $lte: horizon } })
-        .sort({ dueAt: 1 }).limit(50).populate('leadId', 'name email status').lean(),
+    const overdueFilter = { status: 'pending', dueAt: { $lt: now } };
+    const upcomingFilter = { status: 'pending', dueAt: { $gte: now, $lte: horizon } };
+    const [overdue, upcoming, overdueCount, upcomingCount] = await Promise.all([
+      FollowUp.find(overdueFilter).sort({ dueAt: 1 }).limit(50)
+        .populate('leadId', 'name email status').lean(),
+      FollowUp.find(upcomingFilter).sort({ dueAt: 1 }).limit(50)
+        .populate('leadId', 'name email status').lean(),
+      FollowUp.countDocuments(overdueFilter),
+      FollowUp.countDocuments(upcomingFilter),
     ]);
-    return res.json({ overdue, upcoming, overdueCount: overdue.length, upcomingCount: upcoming.length });
+    return res.json({ overdue, upcoming, overdueCount, upcomingCount });
   } catch (error) {
     console.error('Follow-up overview failed:', error.message);
     return res.status(500).json({ message: 'Unable to retrieve follow-ups.' });
