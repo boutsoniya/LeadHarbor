@@ -176,9 +176,14 @@ const LeadModal = ({ lead, onClose, onUpdate, onDelete }) => {
                 </div>
               </div>
               {reminder.status === 'pending' && (
-                <button type="button" className="btn btn-secondary" onClick={() => updateReminder(reminder, 'completed')} style={{ padding: '0.45rem 0.65rem', whiteSpace: 'nowrap' }}>
-                  <CheckCircle2 size={14} /> Done
-                </button>
+                <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
+                  <button type="button" className="btn btn-secondary" onClick={() => updateReminder(reminder, 'completed')} style={{ padding: '0.45rem 0.65rem', whiteSpace: 'nowrap' }}>
+                    <CheckCircle2 size={14} /> Done
+                  </button>
+                  <button type="button" className="btn btn-secondary" onClick={() => updateReminder(reminder, 'cancelled')} aria-label={`Cancel ${reminder.title}`} style={{ padding: '0.45rem 0.65rem' }}>
+                    Cancel
+                  </button>
+                </div>
               )}
             </div>
           ))}
