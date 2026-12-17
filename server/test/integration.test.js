@@ -6,6 +6,7 @@ const app = require('../app');
 const Lead = require('../models/Lead');
 const User = require('../models/User');
 const LeadActivity = require('../models/LeadActivity');
+const FollowUp = require('../models/FollowUp');
 
 const databaseUri = process.env.MONGODB_URI;
 const testSecret = 'leadharbor-integration-test-secret-at-least-32-characters';
@@ -24,7 +25,7 @@ before(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([Lead.deleteMany({}), User.deleteMany({}), LeadActivity.deleteMany({})]);
+  await Promise.all([Lead.deleteMany({}), User.deleteMany({}), LeadActivity.deleteMany({}), FollowUp.deleteMany({})]);
   admin = await User.create({
     username: 'integration-admin',
     password: await bcrypt.hash('IntegrationPassword!123', 10),
@@ -123,6 +124,62 @@ test('integration: authenticated user can update lead status and notes', async (
 });
 
 
+
+test('integration: follow-up reminders persist, appear in the due queue and can be completed', async () => {
+  const lead = await Lead.create({
+    name: 'Reminder Test',
+    email: 'reminder@example.com',
+  });
+  const token = await login();
+  const dueAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+  const created = await fetch(`${baseUrl}/api/leads/${lead.id}/follow-ups`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ title: 'Send product proposal', notes: 'Include the revised pricing.', dueAt }),
+  });
+  assert.equal(created.status, 201);
+  const reminder = await created.json();
+  assert.equal(reminder.status, 'pending');
+  assert.equal(reminder.title, 'Send product proposal');
+  assert.equal(reminder.leadId, lead.id);
+
+  const queueResponse = await fetch(`${baseUrl}/api/leads/follow-ups/overview`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(queueResponse.status, 200);
+  const queue = await queueResponse.json();
+  assert.equal(queue.upcomingCount, 1);
+  assert.equal(queue.upcoming[0].leadId.name, 'Reminder Test');
+
+  const listResponse = await fetch(`${baseUrl}/api/leads/${lead.id}/follow-ups`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(listResponse.status, 200);
+  assert.equal((await listResponse.json()).length, 1);
+
+  const completed = await fetch(`${baseUrl}/api/leads/${lead.id}/follow-ups/${reminder._id}`, {
+    method: 'PATCH',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ status: 'completed' }),
+  });
+  assert.equal(completed.status, 200);
+  const completedReminder = await completed.json();
+  assert.equal(completedReminder.status, 'completed');
+  assert.ok(completedReminder.completedAt);
+
+  const historyResponse = await fetch(`${baseUrl}/api/leads/${lead.id}/activities`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  const history = await historyResponse.json();
+  assert.ok(history.some((item) => item.action === 'reminder_created'));
+  assert.ok(history.some((item) => item.action === 'reminder_completed'));
+});
 
 test('integration: analytics summarizes lead status, conversion and acquisition sources', async () => {
   await Lead.create([
