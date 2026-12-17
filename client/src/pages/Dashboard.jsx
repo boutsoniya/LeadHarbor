@@ -10,13 +10,18 @@ const Dashboard = ({ logout }) => {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
   const [selectedLead, setSelectedLead] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
 
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const response = await api.get('/leads');
+      const [response, analyticsResponse] = await Promise.all([
+        api.get('/leads'),
+        api.get('/leads/analytics/overview'),
+      ]);
       setLeads(response.data);
+      setAnalytics(analyticsResponse.data);
     } catch (requestError) {
       if (requestError.response?.status === 401) {
         logout();
