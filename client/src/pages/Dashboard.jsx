@@ -11,6 +11,7 @@ const Dashboard = ({ logout }) => {
   const [filter, setFilter] = useState('all');
   const [selectedLead, setSelectedLead] = useState(null);
   const [analytics, setAnalytics] = useState(null);
+  const [sortBy, setSortBy] = useState('newest');
 
   const fetchLeads = useCallback(async () => {
     setLoading(true);
@@ -52,6 +53,9 @@ const Dashboard = ({ logout }) => {
     converted: leads.filter((lead) => lead.status === 'converted').length,
   };
   const filteredLeads = filter === 'all' ? leads : leads.filter((lead) => lead.status === filter);
+  const sortedLeads = [...filteredLeads].sort((a, b) => sortBy === 'priority'
+    ? (b.scoring?.score ?? 0) - (a.scoring?.score ?? 0)
+    : new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
     <div className="app-container" style={{ backgroundColor: 'transparent' }}>
@@ -132,7 +136,14 @@ const Dashboard = ({ logout }) => {
         <section aria-labelledby="lead-list-title" style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
             <h3 id="lead-list-title" style={{ fontSize: '1.25rem', fontWeight: '600' }}>{filter === 'all' ? 'All Leads' : `${filter[0].toUpperCase() + filter.slice(1)} Leads`}</h3>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{filteredLeads.length} records</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <label htmlFor="lead-sort" style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Sort</label>
+              <select id="lead-sort" className="form-select" value={sortBy} onChange={(event) => setSortBy(event.target.value)} style={{ width: 'auto', minWidth: '145px' }}>
+                <option value="newest">Newest first</option>
+                <option value="priority">Priority score</option>
+              </select>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{filteredLeads.length} records</span>
+            </div>
           </div>
           {error && <div role="alert" style={{ color: 'var(--danger)', marginBottom: '1rem' }}>{error}</div>}
           {loading ? <p>Loading leads...</p> : filteredLeads.length === 0 ? (
@@ -143,7 +154,7 @@ const Dashboard = ({ logout }) => {
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
-              {filteredLeads.map((lead) => <LeadCard key={lead._id} lead={lead} onClick={setSelectedLead} />)}
+              {sortedLeads.map((lead) => <LeadCard key={lead._id} lead={lead} onClick={setSelectedLead} />)}
             </div>
           )}
         </section>
