@@ -13,7 +13,7 @@ const leadActivitySchema = new mongoose.Schema({
   },
   action: {
     type: String,
-    enum: ['created', 'updated', 'deleted'],
+    enum: ['created', 'updated', 'deleted', 'reminder_created', 'reminder_completed', 'reminder_cancelled'],
     required: true,
   },
   changes: {
