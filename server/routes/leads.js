@@ -138,7 +138,8 @@ router.put('/:id', auth, async (req, res) => {
     );
     if (!lead) return res.status(404).json({ message: 'Lead not found.' });
     await recordActivity({ leadId: lead._id, actorId: req.user.id, action: 'updated', changes });
-    return res.json(lead);
+    const leadData = lead.toObject();
+    return res.json({ ...leadData, scoring: scoreLead(leadData) });
   } catch (error) {
     console.error('Lead update failed:', error.message);
     return res.status(500).json({ message: 'Unable to update lead.' });
