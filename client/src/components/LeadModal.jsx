@@ -26,20 +26,18 @@ const LeadModal = ({ lead, onClose, onUpdate, onDelete }) => {
   const [reminderLoading, setReminderLoading] = useState(false);
   const [reminderError, setReminderError] = useState('');
 
-  const loadEngagement = async () => {
-    const [reminderResponse, activityResponse] = await Promise.all([
-      api.get(`/leads/${lead._id}/follow-ups`),
-      api.get(`/leads/${lead._id}/activities`),
-    ]);
-    setReminders(reminderResponse.data);
-    setActivities(activityResponse.data);
-  };
-
   useEffect(() => {
-    if (lead) {
-      setFormData({ status: lead.status || 'new', notes: lead.notes || '' });
-      loadEngagement().catch(() => setReminderError('Unable to load follow-up history.'));
-    }
+    if (!lead) return;
+    setFormData({ status: lead.status || 'new', notes: lead.notes || '' });
+    const loadEngagement = async () => {
+      const [reminderResponse, activityResponse] = await Promise.all([
+        api.get(`/leads/${lead._id}/follow-ups`),
+        api.get(`/leads/${lead._id}/activities`),
+      ]);
+      setReminders(reminderResponse.data);
+      setActivities(activityResponse.data);
+    };
+    loadEngagement().catch(() => setReminderError('Unable to load follow-up history.'));
   }, [lead]);
 
   if (!lead) return null;
