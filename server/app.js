@@ -1,0 +1,48 @@
+require('dotenv').config();
+
+const express = require('express');
+const cors = require('cors');
+const rateLimit = require('./middleware/rateLimit');
+
+const app = express();
+
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.disable('x-powered-by');
+app.use(cors({
+  origin(origin, callback) {
+    // Allow server-to-server and local health checks without an Origin header.
+    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Origin is not allowed by CORS'));
+  },
+  credentials: true,
+}));
+app.use(express.json({ limit: '20kb' }));
+app.use(express.urlencoded({ extended: false, limit: '20kb' }));
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', service: 'leadharbor-api' });
+});
+
+app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }), require('./routes/auth'));
+app.use('/api/leads', require('./routes/leads'));
+
+app.use((req, res) => {
+  res.status(404).json({ message: 'Route not found' });
+});
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (res.headersSent) return next(err);
+  if (err.message === 'Origin is not allowed by CORS') {
+    return res.status(403).json({ message: 'Origin is not allowed' });
+  }
+  return res.status(500).json({ message: 'Internal server error' });
+});
+
+module.exports = app;
