@@ -4,6 +4,7 @@ const auth = require('../middleware/auth');
 const rateLimit = require('../middleware/rateLimit');
 const Lead = require('../models/Lead');
 const LeadActivity = require('../models/LeadActivity');
+const scoreLead = require('../services/leadScoring');
 
 async function recordActivity(activity) {
   try {
@@ -80,7 +81,7 @@ router.get('/analytics/overview', auth, async (req, res) => {
 router.get('/', auth, async (req, res) => {
   try {
     const leads = await Lead.find().sort({ createdAt: -1 }).lean();
-    return res.json(leads);
+    return res.json(leads.map((lead) => ({ ...lead, scoring: scoreLead(lead) })));
   } catch (error) {
     console.error('Lead retrieval failed:', error.message);
     return res.status(500).json({ message: 'Unable to retrieve leads.' });
