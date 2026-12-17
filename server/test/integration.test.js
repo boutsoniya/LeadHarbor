@@ -118,6 +118,29 @@ test('integration: authenticated user can update lead status and notes', async (
 });
 
 
+
+test('integration: analytics summarizes lead status, conversion and acquisition sources', async () => {
+  await Lead.create([
+    { name: 'New Lead', email: 'new@example.com', source: 'Website', status: 'new' },
+    { name: 'Contacted Lead', email: 'contacted@example.com', source: 'Referral', status: 'contacted' },
+    { name: 'Converted Lead', email: 'converted@example.com', source: 'Website', status: 'converted' },
+  ]);
+  const token = await login();
+  const response = await fetch(`${baseUrl}/api/leads/analytics/overview`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+
+  assert.equal(response.status, 200);
+  const analytics = await response.json();
+  assert.equal(analytics.total, 3);
+  assert.deepEqual(analytics.statuses, { new: 1, contacted: 1, converted: 1 });
+  assert.equal(analytics.conversionRate, 33.3);
+  assert.deepEqual(analytics.sources, [
+    { source: 'Website', count: 2 },
+    { source: 'Referral', count: 1 },
+  ]);
+});
+
 test('integration: lead activity records creation and authenticated updates', async () => {
   const created = await fetch(`${baseUrl}/api/leads`, {
     method: 'POST',
