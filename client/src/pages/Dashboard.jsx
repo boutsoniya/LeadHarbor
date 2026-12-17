@@ -91,6 +91,44 @@ const Dashboard = ({ logout }) => {
           ))}
         </div>
 
+        {analytics && (
+          <section aria-labelledby="analytics-title" className="glass-panel" style={{ padding: '1.5rem', marginBottom: '2.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+              <div>
+                <h3 id="analytics-title" style={{ fontSize: '1.25rem', fontWeight: '600' }}>Lead intelligence</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Conversion and acquisition overview</p>
+              </div>
+              <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+                <div><div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Conversion rate</div><strong style={{ fontSize: '1.5rem' }}>{analytics.conversionRate}%</strong></div>
+                <div><div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Last 30 days</div><strong style={{ fontSize: '1.5rem' }}>{analytics.recentLeads}</strong></div>
+              </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.5rem' }}>
+              <div>
+                <h4 style={{ marginBottom: '0.75rem' }}>Pipeline breakdown</h4>
+                {Object.entries(analytics.statuses).map(([status, count]) => (
+                  <div key={status} style={{ marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', marginBottom: '0.3rem' }}>
+                      <span style={{ textTransform: 'capitalize' }}>{status}</span><strong>{count}</strong>
+                    </div>
+                    <div style={{ height: '8px', borderRadius: '8px', background: 'var(--surface)', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${analytics.total ? (count / analytics.total) * 100 : 0}%`, background: 'var(--primary)', borderRadius: '8px' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div>
+                <h4 style={{ marginBottom: '0.75rem' }}>Top acquisition sources</h4>
+                {analytics.sources.length === 0 ? <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>No source data yet.</p> : analytics.sources.map((item) => (
+                  <div key={item.source} style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', padding: '0.45rem 0', borderBottom: '1px solid var(--border)', fontSize: '0.875rem' }}>
+                    <span>{item.source}</span><strong>{item.count}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
         <section aria-labelledby="lead-list-title" style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
             <h3 id="lead-list-title" style={{ fontSize: '1.25rem', fontWeight: '600' }}>{filter === 'all' ? 'All Leads' : `${filter[0].toUpperCase() + filter.slice(1)} Leads`}</h3>
