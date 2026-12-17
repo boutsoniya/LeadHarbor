@@ -181,6 +181,42 @@ test('integration: follow-up reminders persist, appear in the due queue and can 
   assert.ok(history.some((item) => item.action === 'reminder_completed'));
 });
 
+test('integration: overdue reminders are surfaced and can be cancelled', async () => {
+  const lead = await Lead.create({ name: 'Overdue Lead', email: 'overdue@example.com' });
+  const token = await login();
+  const created = await fetch(`${baseUrl}/api/leads/${lead.id}/follow-ups`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      title: 'Review overdue inquiry',
+      dueAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    }),
+  });
+  assert.equal(created.status, 201);
+  const reminder = await created.json();
+
+  const queueResponse = await fetch(`${baseUrl}/api/leads/follow-ups/overview`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  const queue = await queueResponse.json();
+  assert.equal(queue.overdueCount, 1);
+  assert.equal(queue.overdue[0]._id, reminder._id);
+
+  const cancelled = await fetch(`${baseUrl}/api/leads/${lead.id}/follow-ups/${reminder._id}`, {
+    method: 'PATCH',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ status: 'cancelled' }),
+  });
+  assert.equal(cancelled.status, 200);
+  assert.equal((await cancelled.json()).status, 'cancelled');
+});
+
 test('integration: analytics summarizes lead status, conversion and acquisition sources', async () => {
   await Lead.create([
     { name: 'New Lead', email: 'new@example.com', source: 'Website', status: 'new' },
