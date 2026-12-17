@@ -1,10 +1,189 @@
-# Mini CRM Project
+# LeadHarbor
 
-A full-stack Mini CRM developed to manage client leads.
+**A full-stack lead management platform for capturing inquiries, organizing customer relationships and tracking follow-ups.**
 
-## Folders
-- `client/`: Contains the React (Vite) frontend application.
-- `server/`: Contains the Node.js API backend application.
+LeadHarbor is being rebuilt from an earlier Mini CRM prototype into a reliable, documented and deployable application. The current foundation uses React, Express and MongoDB, with a focus on persistent data, secure authentication, validated APIs and maintainable configuration.
 
-## Getting Started
-Please see `DEPLOYMENT.md` for instructions on how to run this project.
+> **Project status:** Foundation redevelopment in progress. The original application is functional as a prototype; production readiness, analytics, workflow enhancements and deployment are still being completed.
+
+## Product scope
+
+LeadHarbor has two primary experiences:
+
+- **Public inquiry form:** visitors submit their contact details and message.
+- **Private lead workspace:** an authenticated administrator reviews inquiries, updates lead status, records follow-up notes and removes records when appropriate.
+
+### Current capabilities
+
+- Public lead submission with server-side validation.
+- Lead persistence through MongoDB.
+- Admin login using bcrypt-hashed credentials and short-lived JWTs.
+- Protected lead listing, update and delete endpoints.
+- Lead status lifecycle: `new`, `contacted`, `converted`.
+- Dashboard summary counts and status filters.
+- Configurable frontend API URL and backend CORS allowlist.
+- Health endpoint at `/api/health`.
+
+### Planned capabilities
+
+- Search, sorting and pagination.
+- Lead activity history and follow-up reminders.
+- CSV import/export.
+- Conversion and acquisition-source analytics.
+- Role-based access and team ownership.
+- Explainable AI assistance for lead categorization and follow-up drafting, with human review.
+
+## Technology
+
+| Layer | Stack |
+|---|---|
+| Frontend | React 19, Vite, React Router |
+| Backend | Node.js, Express 5 |
+| Database | MongoDB, Mongoose |
+| Authentication | bcryptjs, JSON Web Tokens |
+| HTTP | Axios, REST |
+| Quality | Node.js test runner, ESLint, GitHub Actions (planned/in progress) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Visitor[Website visitor] --> Web[React + Vite]
+    Admin[Administrator] --> Web
+    Web -->|REST / JSON| API[Express API]
+    API --> Auth[JWT authentication]
+    API --> Validation[Request validation]
+    Auth --> Leads[Lead routes]
+    Validation --> Leads
+    Leads --> DB[(MongoDB)]
+```
+
+## Repository structure
+
+The supported application paths are:
+
+```text
+.
+├── client/                 # React + Vite application
+│   └── src/
+│       ├── components/
+│       ├── lib/api.js       # Shared Axios client
+│       └── pages/
+├── server/                 # Express API
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   ├── app.js
+│   ├── server.js
+│   └── seed.js
+├── .github/workflows/      # CI checks
+└── DEPLOYMENT.md
+```
+
+The original repository also contains older `frontend/` and `backend/` directories. The README-defined `client/` and `server/` paths are the active application. The legacy copies are retained temporarily until their contents and history are fully reconciled; do not use them for new work.
+
+## Run locally
+
+### Requirements
+
+- Node.js 20 or newer
+- MongoDB local instance or MongoDB Atlas database
+
+### 1. Configure the API
+
+```bash
+cd server
+npm install
+```
+
+Copy `.env.example` to `.env` and set:
+
+- `MONGODB_URI`
+- `JWT_SECRET` (at least 32 characters; use a cryptographically random value)
+- `ADMIN_USERNAME`
+- `ADMIN_PASSWORD` (at least 14 characters)
+- `CORS_ORIGIN=http://localhost:5173`
+
+Provision the first admin account:
+
+```bash
+npm run seed
+```
+
+Start the API:
+
+```bash
+npm run dev
+```
+
+The API listens on port 5000 by default. Check `http://localhost:5000/api/health`.
+
+### 2. Configure the frontend
+
+In another terminal:
+
+```bash
+cd client
+npm install
+```
+
+Copy `.env.example` to `.env` and set `VITE_API_URL=http://localhost:5000/api`.
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
+
+## API overview
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/health` | Public | Health check |
+| POST | `/api/auth/login` | Public, rate limited | Obtain a JWT |
+| POST | `/api/leads` | Public, rate limited | Submit an inquiry |
+| GET | `/api/leads` | Authenticated | List leads |
+| PUT | `/api/leads/:id` | Authenticated | Update status/notes |
+| DELETE | `/api/leads/:id` | Authenticated | Delete a lead |
+
+Authenticated requests use `Authorization: Bearer <token>`.
+
+## Quality checks
+
+```bash
+# API
+cd server
+npm test
+
+# Frontend
+cd client
+npm run lint
+npm run build
+```
+
+## Security notes
+
+- Never commit `.env` files or production credentials.
+- Use a unique, high-entropy JWT secret in every environment.
+- The initial admin is provisioned explicitly; there is no default `admin/admin123` account.
+- Configure `CORS_ORIGIN` to the exact deployed frontend origin(s).
+- The current rate limiter is in-memory and intended for a single API instance. Use a shared store before horizontal scaling.
+- Use synthetic data in screenshots and demos; do not publish real customer information.
+
+## Roadmap
+
+1. [x] Replace ephemeral MongoDB with configured persistent MongoDB connection.
+2. [x] Remove automatic default-admin creation and add explicit admin provisioning.
+3. [x] Centralize API configuration and improve request validation.
+4. [ ] Reconcile and remove legacy duplicate application directories.
+5. [ ] Add integration tests for authentication and lead CRUD.
+6. [ ] Complete responsive dashboard UX, search and pagination.
+7. [ ] Add analytics and activity history.
+8. [ ] Deploy frontend and API with production environment configuration.
+9. [ ] Evaluate optional AI-assisted workflows.
+
+## License
+
+A license has not yet been selected. All rights are reserved by default until one is added.
