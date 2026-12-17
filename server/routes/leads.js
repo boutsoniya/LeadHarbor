@@ -59,8 +59,6 @@ router.get('/:id/activities', auth, async (req, res) => {
   }
 
   try {
-    const leadExists = await Lead.exists({ _id: req.params.id });
-    if (!leadExists) return res.status(404).json({ message: 'Lead not found.' });
     const activities = await LeadActivity.find({ leadId: req.params.id })
       .sort({ createdAt: -1 })
       .limit(100)
