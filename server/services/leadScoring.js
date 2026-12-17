@@ -17,7 +17,7 @@ function scoreLead(lead, now = new Date()) {
     reasons.push('Contact name is available (+15).');
   }
 
-  if (typeof lead.email === 'string' && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(lead.email)) {
+  if (typeof lead.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) {
     score += 20;
     reasons.push('Valid email is available (+20).');
   }
