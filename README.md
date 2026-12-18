@@ -18,7 +18,7 @@ LeadHarbor has two primary experiences:
 - Public lead submission with server-side validation.
 - Lead persistence through MongoDB.
 - Admin login using bcrypt-hashed credentials and short-lived JWTs.
-- Protected lead listing, update and delete endpoints.
+- Protected lead listing with server-side name/email search, status/source/priority filters, sortable results and bounded pagination; update and delete endpoints.
 - Lead status lifecycle: `new`, `contacted`, `converted`.
 - Append-only lead activity records for creation, updates and deletion events, with an authenticated activity-history endpoint.
 - Dashboard summary counts, status filters, conversion/acquisition analytics, priority sorting and a live overdue/upcoming follow-up queue.
@@ -29,7 +29,7 @@ LeadHarbor has two primary experiences:
 
 ### Planned capabilities
 
-- Search and pagination.
+- CSV import/export.
 - CSV import/export.
 - Role-based access and team ownership.
 - Optional AI assistance for lead categorization and follow-up drafting, with human review.
@@ -145,7 +145,7 @@ Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
 | GET | `/api/health` | Public | Health check |
 | POST | `/api/auth/login` | Public, rate limited | Obtain a JWT |
 | POST | `/api/leads` | Public, rate limited | Submit an inquiry |
-| GET | `/api/leads` | Authenticated | List leads with explainable priority scores |
+| GET | `/api/leads` | Authenticated | Search, filter, sort and paginate leads with explainable priority scores (`search`, `status`, `source`, `priority`, `sort`, `page`, `pageSize`) |
 | PUT | `/api/leads/:id` | Authenticated | Update status/notes |
 | GET | `/api/leads/follow-ups/overview` | Authenticated | Read overdue and next-seven-day reminders |
 | POST | `/api/leads/:id/follow-ups` | Authenticated | Create a reminder for a lead |
@@ -195,12 +195,13 @@ npm run build
 3. [x] Centralize API configuration and improve request validation.
 4. [x] Reconcile and remove legacy duplicate application directories.
 5. [x] Add MongoDB-backed integration tests for authentication and lead CRUD.
-6. [ ] Complete responsive dashboard UX, search and pagination.
-7. [x] Add conversion and acquisition-source analytics.
-8. [x] Add explainable rule-based lead prioritization.
-9. [x] Add persistent follow-up reminders and activity timeline.
-10. [ ] Deploy frontend and API with production environment configuration.
-11. [ ] Evaluate optional AI-assisted workflows.
+6. [x] Add server-side lead search, filtering, sorting and pagination.
+7. [ ] Complete responsive dashboard UX.
+8. [x] Add conversion and acquisition-source analytics.
+9. [x] Add explainable rule-based lead prioritization.
+10. [x] Add persistent follow-up reminders and activity timeline.
+11. [ ] Deploy frontend and API with production environment configuration.
+12. [ ] Evaluate optional AI-assisted workflows.
 
 ## License
 
