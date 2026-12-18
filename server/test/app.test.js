@@ -1,6 +1,7 @@
 const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const app = require('../app');
 
 const testSecret = 'leadharbor-test-secret-at-least-32-characters';
@@ -29,6 +30,17 @@ test('health endpoint reports the API as available', async () => {
   const response = await fetch(`${baseUrl}/api/health`);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: 'ok', service: 'leadharbor-api' });
+});
+
+test('readiness endpoint fails closed when MongoDB is disconnected', async () => {
+  assert.notEqual(mongoose.connection.readyState, 1);
+  const response = await fetch(`${baseUrl}/api/health/ready`);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    status: 'not_ready',
+    service: 'leadharbor-api',
+    checks: { database: 'disconnected' },
+  });
 });
 
 test('unknown API routes return a JSON 404', async () => {
