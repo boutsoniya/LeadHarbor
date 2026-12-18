@@ -12,6 +12,10 @@ const Dashboard = ({ logout }) => {
   const [selectedLead, setSelectedLead] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [sortBy, setSortBy] = useState('newest');
+  const [search, setSearch] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [pagination, setPagination] = useState({ page: 1, pageSize: 12, total: 0, totalPages: 0 });
   const [followUpQueue, setFollowUpQueue] = useState({ overdue: [], upcoming: [], overdueCount: 0, upcomingCount: 0 });
 
   const fetchLeads = useCallback(async () => {
@@ -19,11 +23,12 @@ const Dashboard = ({ logout }) => {
     setError('');
     try {
       const [response, analyticsResponse, followUpResponse] = await Promise.all([
-        api.get('/leads'),
+        api.get('/leads', { params: { search, status: filter, source: sourceFilter, priority: priorityFilter, sort: sortBy, page: pagination.page, pageSize: pagination.pageSize } }),
         api.get('/leads/analytics/overview'),
         api.get('/leads/follow-ups/overview'),
       ]);
-      setLeads(response.data);
+      setLeads(response.data.items);
+      setPagination(response.data.pagination);
       setAnalytics(analyticsResponse.data);
       setFollowUpQueue(followUpResponse.data);
     } catch (requestError) {
@@ -35,7 +40,7 @@ const Dashboard = ({ logout }) => {
     } finally {
       setLoading(false);
     }
-  }, [logout]);
+  }, [logout, search, filter, sourceFilter, priorityFilter, sortBy, pagination.page, pagination.pageSize]);
 
   useEffect(() => { fetchLeads(); }, [fetchLeads]);
 
@@ -50,15 +55,11 @@ const Dashboard = ({ logout }) => {
   };
 
   const stats = {
-    all: leads.length,
-    new: leads.filter((lead) => lead.status === 'new').length,
-    contacted: leads.filter((lead) => lead.status === 'contacted').length,
-    converted: leads.filter((lead) => lead.status === 'converted').length,
+    all: analytics?.total ?? pagination.total,
+    new: analytics?.statuses?.new ?? 0,
+    contacted: analytics?.statuses?.contacted ?? 0,
+    converted: analytics?.statuses?.converted ?? 0,
   };
-  const filteredLeads = filter === 'all' ? leads : leads.filter((lead) => lead.status === filter);
-  const sortedLeads = [...filteredLeads].sort((a, b) => sortBy === 'priority'
-    ? (b.scoring?.score ?? 0) - (a.scoring?.score ?? 0)
-    : new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
     <div className="app-container" style={{ backgroundColor: 'transparent' }}>
@@ -69,7 +70,7 @@ const Dashboard = ({ logout }) => {
         </div>
         <nav aria-label="Lead status filters" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1 }}>
           {Object.entries(stats).map(([key, count]) => (
-            <button key={key} className={`btn ${filter === key ? 'btn-primary' : 'btn-secondary'}`} style={{ justifyContent: 'space-between', border: filter === key ? 'none' : '1px solid transparent' }} onClick={() => setFilter(key)}>
+            <button key={key} className={`btn ${filter === key ? 'btn-primary' : 'btn-secondary'}`} style={{ justifyContent: 'space-between', border: filter === key ? 'none' : '1px solid transparent' }} onClick={() => { setFilter(key); setPagination((current) => ({ ...current, page: 1 })); }}>
               <span style={{ textTransform: 'capitalize' }}>{key === 'all' ? 'All Leads' : key}</span>
               <span style={{ backgroundColor: filter === key ? 'rgba(255,255,255,0.2)' : 'var(--surface)', padding: '2px 8px', borderRadius: '12px', fontSize: '0.75rem' }}>{count}</span>
             </button>
@@ -125,6 +126,15 @@ const Dashboard = ({ logout }) => {
               ))}
             </div>
           )}
+          {!loading && pagination.total > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Page {pagination.page} of {Math.max(1, pagination.totalPages)} · {pagination.total} matching leads</span>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button className="btn btn-secondary" disabled={pagination.page <= 1 || loading} onClick={() => setPagination((current) => ({ ...current, page: current.page - 1 }))}>Previous</button>
+                <button className="btn btn-secondary" disabled={pagination.page >= pagination.totalPages || loading} onClick={() => setPagination((current) => ({ ...current, page: current.page + 1 }))}>Next</button>
+              </div>
+            </div>
+          )}
         </section>
 
         {analytics && (
@@ -167,18 +177,29 @@ const Dashboard = ({ logout }) => {
 
         <section aria-labelledby="lead-list-title" style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-            <h3 id="lead-list-title" style={{ fontSize: '1.25rem', fontWeight: '600' }}>{filter === 'all' ? 'All Leads' : `${filter[0].toUpperCase() + filter.slice(1)} Leads`}</h3>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <h3 id="lead-list-title" style={{ fontSize: '1.25rem', fontWeight: '600' }}>Lead workspace</h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <label htmlFor="lead-search" style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Search</label>
+              <input id="lead-search" className="form-input" type="search" placeholder="Name or email" value={search} onChange={(event) => { setSearch(event.target.value); setPagination((current) => ({ ...current, page: 1 })); }} style={{ width: '190px' }} />
+              <label htmlFor="lead-source" style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Source</label>
+              <select id="lead-source" className="form-select" value={sourceFilter} onChange={(event) => { setSourceFilter(event.target.value); setPagination((current) => ({ ...current, page: 1 })); }} style={{ width: 'auto', minWidth: '135px' }}>
+                <option value="all">All sources</option>
+                {(analytics?.sources || []).map((item) => <option key={item.source} value={item.source}>{item.source}</option>)}
+              </select>
+              <label htmlFor="lead-priority" style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Priority</label>
+              <select id="lead-priority" className="form-select" value={priorityFilter} onChange={(event) => { setPriorityFilter(event.target.value); setPagination((current) => ({ ...current, page: 1 })); }} style={{ width: 'auto', minWidth: '115px' }}>
+                <option value="all">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="closed">Closed</option>
+              </select>
               <label htmlFor="lead-sort" style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Sort</label>
-              <select id="lead-sort" className="form-select" value={sortBy} onChange={(event) => setSortBy(event.target.value)} style={{ width: 'auto', minWidth: '145px' }}>
+              <select id="lead-sort" className="form-select" value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPagination((current) => ({ ...current, page: 1 })); }} style={{ width: 'auto', minWidth: '145px' }}>
                 <option value="newest">Newest first</option>
                 <option value="priority">Priority score</option>
               </select>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{filteredLeads.length} records</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{pagination.total} records</span>
             </div>
           </div>
           {error && <div role="alert" style={{ color: 'var(--danger)', marginBottom: '1rem' }}>{error}</div>}
-          {loading ? <p>Loading leads...</p> : filteredLeads.length === 0 ? (
+          {loading ? <p>Loading leads...</p> : leads.length === 0 ? (
             <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center' }}>
               <Inbox size={32} style={{ color: 'var(--text-muted)', marginBottom: '1rem' }} />
               <h4 style={{ marginBottom: '0.5rem' }}>No leads found</h4>
@@ -186,7 +207,7 @@ const Dashboard = ({ logout }) => {
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
-              {sortedLeads.map((lead) => <LeadCard key={lead._id} lead={lead} onClick={setSelectedLead} />)}
+              {leads.map((lead) => <LeadCard key={lead._id} lead={lead} onClick={setSelectedLead} />)}
             </div>
           )}
         </section>
