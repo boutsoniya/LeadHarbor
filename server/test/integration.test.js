@@ -147,7 +147,7 @@ test('integration: CSV import and export are authenticated', async () => {
   const response = await fetch(baseUrl + '/api/leads/import', {
     method: 'POST',
     headers: { authorization: 'Bearer ' + token, 'content-type': 'text/csv' },
-    body: 'name,email\\nImported Lead,imported@example.com',
+    body: 'name,email\nImported Lead,imported@example.com',
   });
   assert.equal(response.status, 200);
   const summary = await response.json();

@@ -24,12 +24,12 @@ LeadHarbor has two primary experiences:
 - Dashboard summary counts, status filters, conversion/acquisition analytics, priority sorting and a live overdue/upcoming follow-up queue.
 - Persistent follow-up reminders with due dates, completion tracking and a per-lead activity timeline.
 - Explainable rule-based lead priority scores with visible scoring reasons.
+- CSV import/export with row validation, duplicate detection, audit events and import summaries.
 - Configurable frontend API URL and backend CORS allowlist.
 - Health endpoint at `/api/health`.
 
 ### Planned capabilities
 
-- CSV import/export with row validation, duplicate detection, audit events and import summaries.
 - Role-based access and team ownership.
 - Optional AI assistance for lead categorization and follow-up drafting, gated on a provider, evaluation dataset and human-review workflow.
 - Role-based team access and lead ownership (future multi-user release).

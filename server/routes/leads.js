@@ -104,17 +104,17 @@ router.get('/follow-ups/overview', auth, async (req, res) => {
 router.get('/export.csv', auth, async (req, res) => {
   const csvCell = (value) => {
     let text = value == null ? '' : String(value);
-    if (/^[\\s]*[=+\\-@]/.test(text)) text = "'" + text;
-    return /[",\\r\\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
   };
   try {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="leadharbor-leads.csv"');
-    res.write('id,name,email,source,status,notes,createdAt,updatedAt\\r\\n');
+    res.write('id,name,email,source,status,notes,createdAt,updatedAt\r\n');
     const cursor = Lead.find().sort({ createdAt: -1 }).lean().cursor();
     for await (const lead of cursor) {
       const row = [lead._id, lead.name, lead.email, lead.source, lead.status, lead.notes, lead.createdAt?.toISOString(), lead.updatedAt?.toISOString()];
-      res.write(row.map(csvCell).join(',') + '\\r\\n');
+      res.write(row.map(csvCell).join(',') + '\r\n');
     }
     return res.end();
   } catch (error) {
@@ -151,7 +151,7 @@ router.post('/import', auth, express.text({ type: 'text/csv', limit: '1mb' }), a
       const status = (values.status || 'new').trim().toLowerCase() || 'new';
       const line = index + 2;
       if (name.length < 2 || name.length > 100) errors.push({ row: line, reason: 'Name must be between 2 and 100 characters.' });
-      else if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) errors.push({ row: line, reason: 'A valid email address is required.' });
+      else if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push({ row: line, reason: 'A valid email address is required.' });
       else if (source.length > 100 || notes.length > 5000) errors.push({ row: line, reason: 'Source or notes exceed the allowed length.' });
       else if (!validStatuses.includes(status)) errors.push({ row: line, reason: 'Status must be new, contacted or converted.' });
       else if (seenEmails.has(email)) errors.push({ row: line, reason: 'Duplicate email skipped.' });
