@@ -88,8 +88,8 @@ const Dashboard = ({ logout }) => {
       const csv = await file.text();
       const response = await api.post('/leads/import', csv, { headers: { 'Content-Type': 'text/csv' } });
       setImportSummary(response.data);
-      setPagination((current) => ({ ...current, page: 1 }));
-      await fetchLeads();
+      if (pagination.page !== 1) setPagination((current) => ({ ...current, page: 1 }));
+      else await fetchLeads();
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Unable to import this CSV file.');
     } finally {

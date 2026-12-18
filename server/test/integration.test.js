@@ -143,15 +143,18 @@ test('integration: lead listing searches, filters, sorts and paginates on the se
 });
 
 test('integration: CSV import and export are authenticated', async () => {
+  await Lead.create({ name: 'Existing Lead', email: 'existing@example.com' });
   const token = await login();
   const response = await fetch(baseUrl + '/api/leads/import', {
     method: 'POST',
     headers: { authorization: 'Bearer ' + token, 'content-type': 'text/csv' },
-    body: 'name,email\nImported Lead,imported@example.com',
+    body: ['name,email', 'Imported Lead,imported@example.com', 'Duplicate,existing@example.com'].join('\\n'),
   });
   assert.equal(response.status, 200);
   const summary = await response.json();
   assert.equal(summary.created, 1);
+  assert.equal(summary.skipped, 1);
+  assert.equal(summary.errors.length, 1);
   const exported = await fetch(baseUrl + '/api/leads/export.csv', { headers: { authorization: 'Bearer ' + token } });
   assert.equal(exported.status, 200);
   assert.match(await exported.text(), /imported@example.com/);

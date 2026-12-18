@@ -18,7 +18,7 @@ LeadHarbor has two primary experiences:
 - Public lead submission with server-side validation.
 - Lead persistence through MongoDB.
 - Admin login using bcrypt-hashed credentials and short-lived JWTs.
-- Protected lead listing with server-side name/email search, status/source/priority filters, sortable results and bounded pagination; authenticated CSV import/export; update and delete endpoints.
+- Protected lead listing with server-side name/email search, status/source/priority filters, sortable results and bounded pagination; update and delete endpoints.
 - Lead status lifecycle: `new`, `contacted`, `converted`.
 - Append-only lead activity records for creation, updates and deletion events, with an authenticated activity-history endpoint.
 - Dashboard summary counts, status filters, conversion/acquisition analytics, priority sorting and a live overdue/upcoming follow-up queue.
@@ -30,9 +30,7 @@ LeadHarbor has two primary experiences:
 
 ### Planned capabilities
 
-- Role-based access and team ownership.
 - Optional AI assistance for lead categorization and follow-up drafting, gated on a provider, evaluation dataset and human-review workflow.
-- Role-based team access and lead ownership (future multi-user release).
 
 ## Technology
 
