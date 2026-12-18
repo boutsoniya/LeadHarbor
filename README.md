@@ -4,7 +4,7 @@
 
 LeadHarbor is being rebuilt from an earlier Mini CRM prototype into a reliable, documented and deployable application. The current foundation uses React, Express and MongoDB, with a focus on persistent data, secure authentication, validated APIs and maintainable configuration.
 
-> **Project status:** Core CRM workflows are implemented, including analytics, explainable lead prioritization, reminders, server-side search and CSV data operations. Production deployment and external security actions remain environment-dependent.
+> **Project status:** Core CRM workflows are implemented, including analytics, explainable lead prioritization, reminders, server-side search and CSV data operations. A Render Blueprint and database-aware readiness check are prepared; applying the Blueprint, provisioning MongoDB/admin credentials, credential rotation, and live release verification remain outstanding.
 
 ## Product scope
 
@@ -26,7 +26,8 @@ LeadHarbor has two primary experiences:
 - Explainable rule-based lead priority scores with visible scoring reasons.
 - CSV import/export with row validation, duplicate detection, audit events and import summaries.
 - Configurable frontend API URL and backend CORS allowlist.
-- Health endpoint at `/api/health`.
+- Liveness endpoint at `/api/health` and MongoDB-backed readiness endpoint at `/api/health/ready`.
+- Render Blueprint for the API and static frontend, including SPA routing and baseline browser security headers.
 
 ### Planned capabilities
 
@@ -136,11 +137,11 @@ npm run dev
 
 Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
 
-## API overview
+## Deployment\n\nThe repository includes a Render Blueprint for the Node API and Vite static site. Follow [DEPLOYMENT.md](DEPLOYMENT.md) to provision persistent MongoDB, apply the Blueprint, seed the administrator, and complete the live verification checklist. The Blueprint is deployment configuration—not evidence that a live service has been deployed.\n\n## API overview
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/health` | Public | Health check |
+| GET | `/api/health` | Public | Process liveness |\n| GET | `/api/health/ready` | Public | Database-backed readiness (503 until MongoDB is connected) |
 | POST | `/api/auth/login` | Public, rate limited | Obtain a JWT |
 | POST | `/api/leads` | Public, rate limited | Submit an inquiry |
 | GET | `/api/leads` | Authenticated | Search, filter, sort and paginate leads with explainable priority scores (`search`, `status`, `source`, `priority`, `sort`, `page`, `pageSize`) |
