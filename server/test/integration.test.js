@@ -43,6 +43,16 @@ after(async () => {
   }
 });
 
+test('integration: readiness endpoint reports connected MongoDB', async () => {
+  const response = await fetch(`${baseUrl}/api/health/ready`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    status: 'ok',
+    service: 'leadharbor-api',
+    checks: { database: 'connected' },
+  });
+});
+
 async function login() {
   const response = await fetch(`${baseUrl}/api/auth/login`, {
     method: 'POST',
