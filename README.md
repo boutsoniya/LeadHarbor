@@ -4,7 +4,7 @@
 
 LeadHarbor is being rebuilt from an earlier Mini CRM prototype into a reliable, documented and deployable application. The current foundation uses React, Express and MongoDB, with a focus on persistent data, secure authentication, validated APIs and maintainable configuration.
 
-> **Project status:** Foundation redevelopment in progress. The original application is functional as a prototype; production readiness, analytics, workflow enhancements and deployment are still being completed.
+> **Project status:** Core CRM workflows are implemented, including analytics, explainable lead prioritization, reminders, server-side search and CSV data operations. Production deployment and external security actions remain environment-dependent.
 
 ## Product scope
 
@@ -18,7 +18,7 @@ LeadHarbor has two primary experiences:
 - Public lead submission with server-side validation.
 - Lead persistence through MongoDB.
 - Admin login using bcrypt-hashed credentials and short-lived JWTs.
-- Protected lead listing with server-side name/email search, status/source/priority filters, sortable results and bounded pagination; update and delete endpoints.
+- Protected lead listing with server-side name/email search, status/source/priority filters, sortable results and bounded pagination; authenticated CSV import/export; update and delete endpoints.
 - Lead status lifecycle: `new`, `contacted`, `converted`.
 - Append-only lead activity records for creation, updates and deletion events, with an authenticated activity-history endpoint.
 - Dashboard summary counts, status filters, conversion/acquisition analytics, priority sorting and a live overdue/upcoming follow-up queue.
@@ -29,10 +29,10 @@ LeadHarbor has two primary experiences:
 
 ### Planned capabilities
 
-- CSV import/export.
-- CSV import/export.
+- CSV import/export with row validation, duplicate detection, audit events and import summaries.
 - Role-based access and team ownership.
-- Optional AI assistance for lead categorization and follow-up drafting, with human review.
+- Optional AI assistance for lead categorization and follow-up drafting, gated on a provider, evaluation dataset and human-review workflow.
+- Role-based team access and lead ownership (future multi-user release).
 
 ## Technology
 
@@ -146,6 +146,8 @@ Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
 | POST | `/api/auth/login` | Public, rate limited | Obtain a JWT |
 | POST | `/api/leads` | Public, rate limited | Submit an inquiry |
 | GET | `/api/leads` | Authenticated | Search, filter, sort and paginate leads with explainable priority scores (`search`, `status`, `source`, `priority`, `sort`, `page`, `pageSize`) |
+| GET | `/api/leads/export.csv` | Authenticated | Export leads as spreadsheet-safe CSV |
+| POST | `/api/leads/import` | Authenticated | Import CSV (`text/csv` body, max 500 rows / 1 MB) with duplicate and row validation |
 | PUT | `/api/leads/:id` | Authenticated | Update status/notes |
 | GET | `/api/leads/follow-ups/overview` | Authenticated | Read overdue and next-seven-day reminders |
 | POST | `/api/leads/:id/follow-ups` | Authenticated | Create a reminder for a lead |
@@ -158,7 +160,7 @@ Authenticated requests use `Authorization: Bearer <token>`.
 
 ## Quality checks
 
-The API test suite includes unit tests for explainable lead-scoring rules, fast HTTP validation tests and MongoDB-backed integration tests for login, lead CRUD, analytics, scoring and follow-up reminder lifecycle. CI provisions an isolated MongoDB 7 service for each run; the integration suite drops its dedicated test database during teardown.
+The API test suite includes unit tests for CSV parsing and explainable lead-scoring rules, fast HTTP validation tests and MongoDB-backed integration tests for login, lead CRUD, search, filtering, pagination, CSV import/export, analytics, scoring and follow-up reminder lifecycle. CI provisions an isolated MongoDB 7 service for each run; the integration suite drops its dedicated test database during teardown.
 
 For local API tests, start a disposable MongoDB instance and set `MONGODB_URI` to a dedicated test database before running:
 
@@ -168,6 +170,8 @@ MONGODB_URI=mongodb://127.0.0.1:27017/leadharbor_test npm test
 ```
 
 On Windows PowerShell, set the variable with `$env:MONGODB_URI="mongodb://127.0.0.1:27017/leadharbor_test"` before `npm test`.
+
+CI uses `npm ci` and blocks high/critical dependency advisories in both workspaces before running tests and builds. Re-run audits when dependencies change.
 
 Frontend checks:
 
@@ -196,12 +200,14 @@ npm run build
 4. [x] Reconcile and remove legacy duplicate application directories.
 5. [x] Add MongoDB-backed integration tests for authentication and lead CRUD.
 6. [x] Add server-side lead search, filtering, sorting and pagination.
-7. [ ] Complete responsive dashboard UX.
+7. [x] Complete responsive dashboard layouts and operational states.
 8. [x] Add conversion and acquisition-source analytics.
 9. [x] Add explainable rule-based lead prioritization.
 10. [x] Add persistent follow-up reminders and activity timeline.
 11. [ ] Deploy frontend and API with production environment configuration.
-12. [ ] Evaluate optional AI-assisted workflows.
+12. [ ] Rotate credentials previously committed in Git history and verify old credentials are revoked.
+13. [ ] Add team roles and lead ownership when multi-user access is required.
+14. [ ] Evaluate optional AI-assisted workflows with a documented quality and safety evaluation.
 
 ## License
 

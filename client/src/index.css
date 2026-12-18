@@ -123,3 +123,41 @@ a:hover { color: var(--primary-hover); }
   color: var(--text-muted); cursor: pointer; transition: color 0.2s;
 }
 .modal-close:hover { color: var(--text-main); }
+
+
+/* LeadHarbor dashboard responsive release */
+.dashboard-sidebar { flex: 0 0 260px; }
+.dashboard-main { min-width: 0; }
+.dashboard-header, .lead-workspace-header { gap: 1rem; }
+.lead-toolbar { min-width: 0; }
+.import-summary { margin: 0 0 1rem; padding: .9rem 1rem; border: 1px solid rgba(16,185,129,.35); border-radius: 10px; background: rgba(16,185,129,.08); color: var(--text-main); font-size: .875rem; }
+.import-summary details { margin-top: .5rem; }
+.import-summary ul { margin: .5rem 0 0 1.25rem; color: var(--text-muted); }
+.lead-toolbar .form-input { min-width: 150px; }
+.lead-toolbar .form-select { min-width: 115px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 900px) {
+  .dashboard-sidebar { flex-basis: 220px !important; width: 220px !important; margin: 1rem !important; }
+  .dashboard-main { padding: 1.25rem; }
+  .lead-workspace-header { align-items: flex-start !important; flex-direction: column; }
+  .lead-toolbar { width: 100%; }
+}
+@media (max-width: 640px) {
+  .dashboard-shell { flex-direction: column; }
+  .dashboard-sidebar { width: auto !important; flex-basis: auto !important; margin: .75rem !important; padding: 1rem !important; border-radius: 16px !important; }
+  .dashboard-sidebar > div { margin-bottom: 1rem !important; }
+  .dashboard-sidebar nav { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dashboard-sidebar nav button { padding: .6rem .7rem; }
+  .dashboard-sidebar > button { margin-top: 1rem !important; }
+  .dashboard-main { padding: .75rem; }
+  .dashboard-header { align-items: flex-start !important; flex-direction: column; margin-bottom: 1.5rem !important; }
+  .dashboard-header h2 { font-size: 1.5rem !important; }
+  .dashboard-main .glass-panel { padding: 1rem !important; }
+  .lead-toolbar { display: grid !important; grid-template-columns: 1fr 1fr; gap: .55rem !important; }
+  .lead-toolbar label { font-size: .72rem !important; }
+  .lead-toolbar .form-input, .lead-toolbar .form-select { width: 100% !important; min-width: 0 !important; }
+  .lead-toolbar > button { width: 100%; padding: .65rem .5rem; }
+  .lead-toolbar > span { grid-column: 1 / -1; }
+  .modal-overlay { padding: .5rem; align-items: flex-end; }
+  .modal-content { max-height: 94vh; border-radius: 18px 18px 0 0; }
+}
