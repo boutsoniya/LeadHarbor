@@ -2,6 +2,7 @@ const { after, before, beforeEach, test } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
+process.env.NODE_ENV = 'test';
 const app = require('../app');
 const Lead = require('../models/Lead');
 const User = require('../models/User');

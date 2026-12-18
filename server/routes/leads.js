@@ -162,7 +162,7 @@ router.post('/import', auth, express.text({ type: 'text/csv', limit: '1mb' }), a
     });
     const created = records.length ? await Lead.insertMany(records, { ordered: true }) : [];
     if (created.length) {
-      await LeadActivity.insertMany(created.map((lead) => ({
+      await Promise.all(created.map((lead) => recordActivity({
         leadId: lead._id, actorId: req.user.id, action: 'created', changes: ['Lead imported from CSV'],
       })));
     }

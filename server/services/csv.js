@@ -1,5 +1,6 @@
 function parseCsv(input) {
   if (typeof input !== 'string') throw new TypeError('CSV input must be text.');
+  input = input.replace(/^\uFEFF/, '');
   const rows = [];
   let row = [], field = '', quoted = false;
   for (let index = 0; index < input.length; index += 1) {

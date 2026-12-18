@@ -33,7 +33,7 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'leadharbor-api' });
 });
 
-app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }), require('./routes/auth'));
+app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: process.env.NODE_ENV === 'test' ? 100 : 10 }), require('./routes/auth'));
 app.use('/api/leads', require('./routes/leads'));
 
 app.use((req, res) => {
