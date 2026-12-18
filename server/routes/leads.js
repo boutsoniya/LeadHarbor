@@ -208,15 +208,7 @@ router.get('/', auth, async (req, res) => {
   if (status !== 'all') filter.status = status;
   if (source && source !== 'all') filter.source = source;
   if (search) {
-    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\router.get('/', auth, async (req, res) => {
-  try {
-    const leads = await Lead.find().sort({ createdAt: -1 }).lean();
-    return res.json(leads.map((lead) => ({ ...lead, scoring: scoreLead(lead) })));
-  } catch (error) {
-    console.error('Lead retrieval failed:', error.message);
-    return res.status(500).json({ message: 'Unable to retrieve leads.' });
-  }
-});');
+    const escaped = search.replace(/[|\\{}()[\]^$+*?.-]/g, '\\$&');
     const expression = new RegExp(escaped, 'i');
     filter.$or = [{ name: expression }, { email: expression }];
   }
