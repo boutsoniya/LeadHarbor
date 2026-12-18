@@ -1,5 +1,5 @@
-# LeadHarbor production Blueprint.
-# Secrets are supplied in the Render Dashboard; never commit real values here.
+# LeadHarbor Render Blueprint.
+# Secrets belong in Render's private environment configuration, never in Git.
 services:
   - type: web
     name: leadharbor-api
@@ -8,7 +8,7 @@ services:
     region: singapore
     rootDir: server
     buildCommand: npm ci
-    startCommand: npm run seed && npm start
+    startCommand: npm start
     healthCheckPath: /api/health/ready
     envVars:
       - key: NODE_ENV
@@ -17,10 +17,6 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: ADMIN_USERNAME
-        sync: false
-      - key: ADMIN_PASSWORD
-        sync: false
       - key: CORS_ORIGIN
         value: https://leadharbor-web-xfya.onrender.com
 
