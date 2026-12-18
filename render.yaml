@@ -22,7 +22,7 @@ services:
       - key: ADMIN_PASSWORD
         sync: false
       - key: CORS_ORIGIN
-        value: https://leadharbor-web.onrender.com
+        value: https://leadharbor-web-xfya.onrender.com
 
   - type: web
     name: leadharbor-web
@@ -32,7 +32,7 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_URL
-        value: https://leadharbor-api.onrender.com/api
+        value: https://leadharbor-api-xfya.onrender.com/api
     routes:
       - type: rewrite
         source: /*
