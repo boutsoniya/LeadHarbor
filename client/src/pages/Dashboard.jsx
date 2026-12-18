@@ -193,6 +193,7 @@ const Dashboard = ({ logout }) => {
               <label htmlFor="lead-sort" style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Sort</label>
               <select id="lead-sort" className="form-select" value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPagination((current) => ({ ...current, page: 1 })); }} style={{ width: 'auto', minWidth: '145px' }}>
                 <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
                 <option value="priority">Priority score</option>
               </select>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{pagination.total} records</span>
@@ -208,6 +209,15 @@ const Dashboard = ({ logout }) => {
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
               {leads.map((lead) => <LeadCard key={lead._id} lead={lead} onClick={setSelectedLead} />)}
+            </div>
+          )}
+          {!loading && pagination.total > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Page {pagination.page} of {Math.max(1, pagination.totalPages)} · {pagination.total} matching leads</span>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button className="btn btn-secondary" disabled={pagination.page <= 1 || loading} onClick={() => setPagination((current) => ({ ...current, page: current.page - 1 }))}>Previous</button>
+                <button className="btn btn-secondary" disabled={pagination.page >= pagination.totalPages || loading} onClick={() => setPagination((current) => ({ ...current, page: current.page + 1 }))}>Next</button>
+              </div>
             </div>
           )}
         </section>
