@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { LogOut, Users, RefreshCw, Inbox } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { LogOut, Users, RefreshCw, Inbox, Download, Upload } from 'lucide-react';
 import LeadCard from '../components/LeadCard';
 import LeadModal from '../components/LeadModal';
 import api from '../lib/api';
@@ -17,6 +17,9 @@ const Dashboard = ({ logout }) => {
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [pagination, setPagination] = useState({ page: 1, pageSize: 12, total: 0, totalPages: 0 });
   const [followUpQueue, setFollowUpQueue] = useState({ overdue: [], upcoming: [], overdueCount: 0, upcomingCount: 0 });
+  const [importing, setImporting] = useState(false);
+  const [importSummary, setImportSummary] = useState(null);
+  const fileInputRef = useRef(null);
 
   const fetchLeads = useCallback(async () => {
     setLoading(true);
@@ -54,6 +57,47 @@ const Dashboard = ({ logout }) => {
     setSelectedLead(null);
   };
 
+  const exportCsv = async () => {
+    try {
+      const response = await api.get('/leads/export.csv', { responseType: 'blob' });
+      const url = URL.createObjectURL(response.data);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'leadharbor-leads.csv';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Unable to export leads.');
+    }
+  };
+
+  const importCsv = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImportSummary(null);
+    setError('');
+    if (!file.name.toLowerCase().endsWith('.csv') || file.size > 1024 * 1024) {
+      setError('Choose a CSV file no larger than 1 MB.');
+      event.target.value = '';
+      return;
+    }
+    setImporting(true);
+    try {
+      const csv = await file.text();
+      const response = await api.post('/leads/import', csv, { headers: { 'Content-Type': 'text/csv' } });
+      setImportSummary(response.data);
+      if (pagination.page !== 1) setPagination((current) => ({ ...current, page: 1 }));
+      else await fetchLeads();
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Unable to import this CSV file.');
+    } finally {
+      setImporting(false);
+      event.target.value = '';
+    }
+  };
+
   const stats = {
     all: analytics?.total ?? pagination.total,
     new: analytics?.statuses?.new ?? 0,
@@ -62,8 +106,8 @@ const Dashboard = ({ logout }) => {
   };
 
   return (
-    <div className="app-container" style={{ backgroundColor: 'transparent' }}>
-      <aside className="glass-panel" style={{ width: '260px', margin: '1.5rem', display: 'flex', flexDirection: 'column', padding: '1.5rem', borderRadius: '24px' }}>
+    <div className="app-container dashboard-shell" style={{ backgroundColor: 'transparent' }}>
+      <aside className="glass-panel dashboard-sidebar" style={{ width: '260px', margin: '1.5rem', display: 'flex', flexDirection: 'column', padding: '1.5rem', borderRadius: '24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '3rem' }}>
           <div style={{ width: '40px', height: '40px', borderRadius: '12px', background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Users style={{ color: 'white' }} /></div>
           <h1 style={{ fontSize: '1.25rem', fontWeight: '700' }}>LeadHarbor</h1>
@@ -79,8 +123,8 @@ const Dashboard = ({ logout }) => {
         <button className="btn btn-secondary" style={{ width: '100%', marginTop: 'auto', borderColor: 'rgba(239, 68, 68, 0.3)', color: 'var(--danger)' }} onClick={logout}><LogOut size={18} /> Sign Out</button>
       </aside>
 
-      <main className="main-content">
-        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem' }}>
+      <main className="main-content dashboard-main">
+        <header className="dashboard-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem' }}>
           <div><h2 style={{ fontSize: '1.875rem', fontWeight: '700' }}>Overview</h2><p style={{ color: 'var(--text-muted)' }}>Track and manage incoming customer inquiries.</p></div>
           <button className="btn btn-secondary" onClick={fetchLeads} disabled={loading}><RefreshCw size={16} /> Refresh</button>
         </header>
@@ -126,15 +170,6 @@ const Dashboard = ({ logout }) => {
               ))}
             </div>
           )}
-          {!loading && pagination.total > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Page {pagination.page} of {Math.max(1, pagination.totalPages)} · {pagination.total} matching leads</span>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button className="btn btn-secondary" disabled={pagination.page <= 1 || loading} onClick={() => setPagination((current) => ({ ...current, page: current.page - 1 }))}>Previous</button>
-                <button className="btn btn-secondary" disabled={pagination.page >= pagination.totalPages || loading} onClick={() => setPagination((current) => ({ ...current, page: current.page + 1 }))}>Next</button>
-              </div>
-            </div>
-          )}
         </section>
 
         {analytics && (
@@ -176,9 +211,9 @@ const Dashboard = ({ logout }) => {
         )}
 
         <section aria-labelledby="lead-list-title" style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+          <div className="lead-workspace-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
             <h3 id="lead-list-title" style={{ fontSize: '1.25rem', fontWeight: '600' }}>Lead workspace</h3>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <div className="lead-toolbar" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
               <label htmlFor="lead-search" style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Search</label>
               <input id="lead-search" className="form-input" type="search" placeholder="Name or email" value={search} onChange={(event) => { setSearch(event.target.value); setPagination((current) => ({ ...current, page: 1 })); }} style={{ width: '190px' }} />
               <label htmlFor="lead-source" style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>Source</label>
@@ -196,9 +231,13 @@ const Dashboard = ({ logout }) => {
                 <option value="oldest">Oldest first</option>
                 <option value="priority">Priority score</option>
               </select>
+              <input ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={importCsv} hidden />
+              <button type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()} disabled={importing}><Upload size={15} /> {importing ? 'Importing…' : 'Import CSV'}</button>
+              <button type="button" className="btn btn-secondary" onClick={exportCsv}><Download size={15} /> Export CSV</button>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{pagination.total} records</span>
             </div>
           </div>
+          {importSummary && <div role="status" className="import-summary"><strong>CSV import complete:</strong> {importSummary.created} created · {importSummary.skipped} skipped {importSummary.errors.length > 0 && <details><summary>Review {importSummary.errors.length} row issues</summary><ul>{importSummary.errors.map((item) => <li key={item.row}>Row {item.row}: {item.reason}</li>)}</ul></details>}</div>}
           {error && <div role="alert" style={{ color: 'var(--danger)', marginBottom: '1rem' }}>{error}</div>}
           {loading ? <p>Loading leads...</p> : leads.length === 0 ? (
             <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center' }}>

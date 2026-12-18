@@ -13,7 +13,7 @@ This guide covers the supported application directories: `server/` and `client/`
 5. Run `npm run seed` once to create the first admin.
 6. Run `npm run dev`.
 
-The API listens on `PORT` (default 5000). Verify `GET /api/health`.
+The API listens on `PORT` (default 5000). Verify `GET /api/health`. The authenticated workspace supports CSV import (maximum 500 rows and 1 MB) and CSV export.
 
 ### Web client
 
@@ -51,7 +51,13 @@ Replace the placeholder API host with the actual deployed API URL.
 - Configure HTTPS on both services.
 - Keep secrets in the hosting provider's environment-variable manager.
 - Use synthetic demo records only.
-- Run API tests, frontend lint and frontend production build before release.
+- Run `npm ci`, `npm audit --audit-level=high`, API tests, frontend lint and frontend production build before release. GitHub Actions enforces the same dependency audit threshold.
+
+### Release blockers to resolve outside source control
+
+- Rotate any database credentials and JWT secrets that appeared in earlier Git commits; update the hosting environment and verify the old credentials are revoked. Removing `.env` from the current tree does not remove secrets from Git history.
+- Set the real `MONGODB_URI`, `JWT_SECRET`, `CORS_ORIGIN`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` in the hosting provider. Provision the admin with the one-off seed command.
+- Confirm a live health check, login, CSV round-trip and reminder workflow after deployment. A successful build alone is not a production deployment.
 
 ## Current deployment status
 

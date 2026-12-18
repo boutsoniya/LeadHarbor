@@ -2,6 +2,7 @@ const { after, before, beforeEach, test } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
+process.env.NODE_ENV = 'test';
 const app = require('../app');
 const Lead = require('../models/Lead');
 const User = require('../models/User');
@@ -142,6 +143,23 @@ test('integration: lead listing searches, filters, sorts and paginates on the se
   assert.equal(invalid.status, 400);
 });
 
+test('integration: CSV import and export are authenticated', async () => {
+  await Lead.create({ name: 'Existing Lead', email: 'existing@example.com' });
+  const token = await login();
+  const response = await fetch(baseUrl + '/api/leads/import', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + token, 'content-type': 'text/csv' },
+    body: ['name,email', 'Imported Lead,imported@example.com', 'Duplicate,existing@example.com'].join('\n'),
+  });
+  assert.equal(response.status, 200);
+  const summary = await response.json();
+  assert.equal(summary.created, 1);
+  assert.equal(summary.skipped, 1);
+  assert.equal(summary.errors.length, 1);
+  const exported = await fetch(baseUrl + '/api/leads/export.csv', { headers: { authorization: 'Bearer ' + token } });
+  assert.equal(exported.status, 200);
+  assert.match(await exported.text(), /imported@example.com/);
+});
 test('integration: authenticated user can update lead status and notes', async () => {
   const lead = await Lead.create({
     name: 'Morgan Taylor',

@@ -100,6 +100,80 @@ router.get('/follow-ups/overview', auth, async (req, res) => {
   }
 });
 
+
+router.get('/export.csv', auth, async (req, res) => {
+  const csvCell = (value) => {
+    let text = value == null ? '' : String(value);
+    if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  };
+  try {
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="leadharbor-leads.csv"');
+    res.write('id,name,email,source,status,notes,createdAt,updatedAt\r\n');
+    const cursor = Lead.find().sort({ createdAt: -1 }).lean().cursor();
+    for await (const lead of cursor) {
+      const row = [lead._id, lead.name, lead.email, lead.source, lead.status, lead.notes, lead.createdAt?.toISOString(), lead.updatedAt?.toISOString()];
+      res.write(row.map(csvCell).join(',') + '\r\n');
+    }
+    return res.end();
+  } catch (error) {
+    console.error('Lead CSV export failed:', error.message);
+    if (!res.headersSent) return res.status(500).json({ message: 'Unable to export leads.' });
+    return res.end();
+  }
+});
+
+router.post('/import', auth, express.text({ type: 'text/csv', limit: '1mb' }), async (req, res) => {
+  if (typeof req.body !== 'string' || !req.body.trim()) {
+    return res.status(400).json({ message: 'Upload a non-empty CSV file using the text/csv content type.' });
+  }
+  try {
+    const { parseCsv } = require('../services/csv');
+    const matrix = parseCsv(req.body);
+    if (matrix.length < 2) return res.status(400).json({ message: 'CSV must include a header and at least one data row.' });
+    const headers = matrix[0].map((value) => value.trim().toLowerCase());
+    if (!headers.includes('name') || !headers.includes('email')) {
+      return res.status(400).json({ message: 'CSV must include name and email columns.' });
+    }
+    const rows = matrix.slice(1).filter((row) => row.some((cell) => cell.trim()));
+    if (rows.length > 500) return res.status(413).json({ message: 'Import is limited to 500 rows per file.' });
+    const existingEmails = new Set((await Lead.find({}, { email: 1 }).lean()).map((lead) => lead.email.toLowerCase()));
+    const seenEmails = new Set(existingEmails);
+    const records = [];
+    const errors = [];
+    rows.forEach((row, index) => {
+      const values = Object.fromEntries(headers.map((header, column) => [header, row[column] || '']));
+      const name = (values.name || '').trim();
+      const email = (values.email || '').trim().toLowerCase();
+      const source = (values.source || 'CSV import').trim() || 'CSV import';
+      const notes = (values.notes || '').trim();
+      const status = (values.status || 'new').trim().toLowerCase() || 'new';
+      const line = index + 2;
+      if (name.length < 2 || name.length > 100) errors.push({ row: line, reason: 'Name must be between 2 and 100 characters.' });
+      else if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push({ row: line, reason: 'A valid email address is required.' });
+      else if (source.length > 100 || notes.length > 5000) errors.push({ row: line, reason: 'Source or notes exceed the allowed length.' });
+      else if (!validStatuses.includes(status)) errors.push({ row: line, reason: 'Status must be new, contacted or converted.' });
+      else if (seenEmails.has(email)) errors.push({ row: line, reason: 'Duplicate email skipped.' });
+      else {
+        seenEmails.add(email);
+        records.push({ name, email, source, notes, status });
+      }
+    });
+    const created = records.length ? await Lead.insertMany(records, { ordered: true }) : [];
+    if (created.length) {
+      await Promise.all(created.map((lead) => recordActivity({
+        leadId: lead._id, actorId: req.user.id, action: 'created', changes: ['Lead imported from CSV'],
+      })));
+    }
+    return res.status(200).json({ created: created.length, skipped: rows.length - created.length, errors, totalRows: rows.length });
+  } catch (error) {
+    if (error.name === 'SyntaxError') return res.status(400).json({ message: error.message });
+    console.error('Lead CSV import failed:', error.message);
+    return res.status(500).json({ message: 'Unable to import leads.' });
+  }
+});
+
 router.post('/:id/follow-ups', auth, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ message: 'Invalid lead identifier.' });

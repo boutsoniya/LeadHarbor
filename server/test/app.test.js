@@ -57,6 +57,13 @@ test('public lead endpoint rejects invalid input before database access', async 
   assert.deepEqual(await response.json(), { message: 'Name must be between 2 and 100 characters.' });
 });
 
+test('CSV import and export endpoints require authentication', async () => {
+  const importResponse = await fetch(`${baseUrl}/api/leads/import`, { method: 'POST', headers: { 'content-type': 'text/csv' }, body: 'name,email\\nExample,example@example.com' });
+  const exportResponse = await fetch(`${baseUrl}/api/leads/export.csv`);
+  assert.equal(importResponse.status, 401);
+  assert.equal(exportResponse.status, 401);
+});
+
 test('protected lead listing rejects requests without a bearer token', async () => {
   const response = await fetch(`${baseUrl}/api/leads`);
   assert.equal(response.status, 401);
