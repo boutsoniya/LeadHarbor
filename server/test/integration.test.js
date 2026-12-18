@@ -88,13 +88,58 @@ test('integration: public inquiry is persisted and appears in authenticated lead
     headers: { authorization: `Bearer ${token}` },
   });
   assert.equal(listing.status, 200);
-  const leads = await listing.json();
-  assert.equal(leads.length, 1);
-  assert.equal(leads[0]._id, lead._id);
-  assert.equal(leads[0].name, 'Jordan Lee');
-  assert.equal(leads[0].scoring.score, 75);
-  assert.equal(leads[0].scoring.tier, 'high');
-  assert.ok(leads[0].scoring.reasons.length > 0);
+  const result = await listing.json();
+  assert.equal(result.items.length, 1);
+  assert.equal(result.pagination.total, 1);
+  assert.equal(result.pagination.page, 1);
+  assert.equal(result.items[0]._id, lead._id);
+  assert.equal(result.items[0].name, 'Jordan Lee');
+  assert.equal(result.items[0].scoring.score, 75);
+  assert.equal(result.items[0].scoring.tier, 'high');
+  assert.ok(result.items[0].scoring.reasons.length > 0);
+});
+
+
+test('integration: lead listing searches, filters, sorts and paginates on the server', async () => {
+  await Lead.create([
+    { name: 'Alice North', email: 'alice@north.example', source: 'Referral', status: 'new', notes: 'Interested in a detailed enterprise product walkthrough.' },
+    { name: 'Bob South', email: 'bob@south.example', source: 'Website', status: 'contacted' },
+    { name: 'Carla West', email: 'carla@west.example', source: 'Referral', status: 'converted' },
+    { name: 'Daniel East', email: 'daniel@east.example', source: 'Partner', status: 'new' },
+  ]);
+  const token = await login();
+  const headers = { authorization: `Bearer ${token}` };
+
+  const searchResponse = await fetch(`${baseUrl}/api/leads?search=ALICE&page=1&pageSize=2`, { headers });
+  assert.equal(searchResponse.status, 200);
+  const searchResult = await searchResponse.json();
+  assert.equal(searchResult.pagination.total, 1);
+  assert.equal(searchResult.items[0].name, 'Alice North');
+
+  const filteredResponse = await fetch(`${baseUrl}/api/leads?status=new&source=Referral`, { headers });
+  const filtered = await filteredResponse.json();
+  assert.equal(filtered.pagination.total, 1);
+  assert.equal(filtered.items[0].name, 'Alice North');
+
+  const pageResponse = await fetch(`${baseUrl}/api/leads?sort=oldest&page=1&pageSize=2`, { headers });
+  const firstPage = await pageResponse.json();
+  assert.equal(firstPage.pagination.total, 4);
+  assert.equal(firstPage.pagination.totalPages, 2);
+  assert.equal(firstPage.items.length, 2);
+  assert.equal(firstPage.items[0].name, 'Alice North');
+
+  const secondResponse = await fetch(`${baseUrl}/api/leads?sort=oldest&page=2&pageSize=2`, { headers });
+  const secondPage = await secondResponse.json();
+  assert.equal(secondPage.items.length, 2);
+  assert.notEqual(firstPage.items[0]._id, secondPage.items[0]._id);
+
+  const priorityResponse = await fetch(`${baseUrl}/api/leads?priority=closed`, { headers });
+  const priority = await priorityResponse.json();
+  assert.equal(priority.pagination.total, 1);
+  assert.equal(priority.items[0].name, 'Carla West');
+
+  const invalid = await fetch(`${baseUrl}/api/leads?status=unknown`, { headers });
+  assert.equal(invalid.status, 400);
 });
 
 test('integration: authenticated user can update lead status and notes', async () => {
