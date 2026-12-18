@@ -186,9 +186,61 @@ router.patch('/:id/follow-ups/:followUpId', auth, async (req, res) => {
 });
 
 router.get('/', auth, async (req, res) => {
+  const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+  const status = typeof req.query.status === 'string' ? req.query.status : 'all';
+  const source = typeof req.query.source === 'string' ? req.query.source.trim().slice(0, 100) : 'all';
+  const priority = typeof req.query.priority === 'string' ? req.query.priority : 'all';
+  const sort = typeof req.query.sort === 'string' ? req.query.sort : 'newest';
+  const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1));
+  const pageSize = Math.max(1, Math.min(50, Number.parseInt(req.query.pageSize, 10) || 12));
+
+  if (status !== 'all' && !validStatuses.includes(status)) {
+    return res.status(400).json({ message: 'Invalid lead status filter.' });
+  }
+  if (!['all', 'high', 'medium', 'low', 'closed'].includes(priority)) {
+    return res.status(400).json({ message: 'Invalid priority filter.' });
+  }
+  if (!['newest', 'oldest', 'priority'].includes(sort)) {
+    return res.status(400).json({ message: 'Invalid lead sort order.' });
+  }
+
+  const filter = {};
+  if (status !== 'all') filter.status = status;
+  if (source && source !== 'all') filter.source = source;
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\router.get('/', auth, async (req, res) => {
   try {
     const leads = await Lead.find().sort({ createdAt: -1 }).lean();
     return res.json(leads.map((lead) => ({ ...lead, scoring: scoreLead(lead) })));
+  } catch (error) {
+    console.error('Lead retrieval failed:', error.message);
+    return res.status(500).json({ message: 'Unable to retrieve leads.' });
+  }
+});');
+    const expression = new RegExp(escaped, 'i');
+    filter.$or = [{ name: expression }, { email: expression }];
+  }
+
+  try {
+    const direction = sort === 'oldest' ? 1 : -1;
+    if (priority !== 'all' || sort === 'priority') {
+      const candidates = await Lead.find(filter).sort({ createdAt: direction, _id: direction }).lean();
+      let ranked = candidates.map((lead) => ({ ...lead, scoring: scoreLead(lead) }));
+      if (priority !== 'all') ranked = ranked.filter((lead) => lead.scoring.tier === priority);
+      if (sort === 'priority') ranked.sort((a, b) => b.scoring.score - a.scoring.score || new Date(b.createdAt) - new Date(a.createdAt));
+      const total = ranked.length;
+      const totalPages = Math.ceil(total / pageSize);
+      const items = ranked.slice((page - 1) * pageSize, page * pageSize);
+      return res.json({ items, pagination: { page, pageSize, total, totalPages } });
+    }
+
+    const [total, leads] = await Promise.all([
+      Lead.countDocuments(filter),
+      Lead.find(filter).sort({ createdAt: direction, _id: direction })
+        .skip((page - 1) * pageSize).limit(pageSize).lean(),
+    ]);
+    const items = leads.map((lead) => ({ ...lead, scoring: scoreLead(lead) }));
+    return res.json({ items, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } });
   } catch (error) {
     console.error('Lead retrieval failed:', error.message);
     return res.status(500).json({ message: 'Unable to retrieve leads.' });
