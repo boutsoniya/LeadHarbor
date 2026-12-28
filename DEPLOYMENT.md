@@ -92,12 +92,18 @@ Use synthetic test data only. Do not put real customer information into screensh
 
 ### Security and operations
 
-- [ ] Review repository history for previously committed credentials; rotate/revoke any exposed values at their issuer.
+- [x] Review historical environment files and current tracked files; no usable production credentials were found in the historical files.
 - [ ] Review current production secrets and ensure no secret appears in logs or frontend bundles.
 - [ ] Review database network access and retain least-privilege database permissions.
 - [ ] Keep the API at one instance until rate limiting uses a shared store.
 - [ ] Confirm database backups, restore process and retention at the database provider.
 - [ ] Record the deployed commit, verification date and any remaining warnings.
+
+## Historical environment-file security review
+
+The historical `backend/.env` and `server/.env` files were inspected at their original commit. Both contained only a localhost MongoDB connection URI (without embedded credentials) and a placeholder JWT signing value; neither contained a production database username/password or a usable JWT secret. These files were removed from the current branch, and the root and service-level ignore rules exclude local environment files while allowing only `.env.example` templates.
+
+The production API's required `MONGODB_URI` and `JWT_SECRET` remain configured as private Render environment variables. The historical values were not production credentials, so there was no database password to revoke and no production signing key to rotate on account of this commit. Continue to rotate any credential if independent evidence shows it was reused elsewhere.
 
 ## Operational constraints
 
